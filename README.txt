@@ -32,6 +32,8 @@ Razorpay creates each order on the server. A leaderboard entry is written only
 after the payment signature and provider payment status are verified, and the
 payment is captured. The payment.captured webhook also records completed
 payments if the customer closes the checkout before the browser callback.
+Checkout uses the mode associated with the configured Razorpay API keys:
+test-mode keys create test payments, and live-mode keys create real payments.
 
 Existing records without a verified Razorpay payment are labeled DEMO and are
 excluded from ranks, totals, categories, and activity. They are retained in the
