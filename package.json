@@ -3,6 +3,9 @@
   "engines": {
     "node": "22.x"
   },
+  "scripts": {
+    "test": "node --test"
+  },
   "dependencies": {
     "mongodb": "^7.10.0"
   }

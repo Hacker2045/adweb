@@ -1,19 +1,43 @@
-Rankvia (demo)
+Rankvia
 
 Local development:
 - Install dependencies: npm install
+- Run tests: npm test
 - Run the Vercel development server: npx vercel dev
 - Use Node.js 22.
-- Set MONGODB_URI in a local .env.local file. MONGODB_DB is optional.
+- Set MONGODB_URI, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, and
+  RAZORPAY_WEBHOOK_SECRET in a local .env.local file. MONGODB_DB is optional.
+- Use Razorpay test-mode keys for development. Never put keys in source control
+  or share them in chat.
 
 Vercel deployment:
 - Add MONGODB_URI in the Vercel project's Environment Variables.
 - MONGODB_DB can optionally be set to "rankvia" (the default).
-- Keep database credentials out of source control and chat.
+- Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET using keys from the same
+  Razorpay mode (test or live).
+- Add RAZORPAY_WEBHOOK_SECRET from the Razorpay webhook configuration.
+- Keep PAYMENTS_ENABLED unset or set to "false" until test payments pass and
+  the refund policy and legal pages are ready. Set it to "true" only when you
+  intentionally enable the matching Razorpay mode.
+- Configure the Razorpay webhook URL as
+  https://rankvia-demo-20261216.vercel.app/api/razorpay-webhook and enable the
+  payment.captured event. Use the webhook secret for the same Razorpay mode.
+- Redeploy after changing environment variables. Keep all credentials out of
+  source control and chat.
 
 MongoDB Compass is a database client, not the database server. Use the same
 MongoDB Atlas connection string in Compass to inspect the shared database.
 
-The public claim flow is still a demo. It does not collect or verify real
-payments. Before a real launch, add a payment gateway, remove the sample
-profiles, fill in the refund policy, and have Terms and Privacy reviewed.
+Razorpay creates each order on the server. A leaderboard entry is written only
+after the payment signature and provider payment status are verified, and the
+payment is captured. The payment.captured webhook also records completed
+payments if the customer closes the checkout before the browser callback.
+
+Existing records without a verified Razorpay payment are labeled DEMO and are
+excluded from ranks, totals, categories, and activity. They are retained in the
+database and displayed separately.
+
+Before accepting live payments, test the full flow with Razorpay test keys,
+publish and review the refund policy, and have the Terms and Privacy pages
+reviewed. Razorpay Checkout displays the payment methods enabled for the
+merchant account.
