@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rankvia</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%20width%3D%2238%22%20height%3D%2238%22%20aria-hidden%3D%22true%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2232%22%20fill%3D%22%23067a55%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2215%22%20r%3D%225%22%20fill%3D%22%23f4c95d%22/%3E%3Cpath%20d%3D%22M16%2038L32%2025l16%2013M20%2050l12-10%2012%2010%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
+<meta name="claude:search" content="A demo pay-to-rank leaderboard for people. Choose an amount to claim the top spot, add your name and your Instagram ID or YouTube handle (at least one), and see all-time and today rankings with recent activity. Has daily winners, categories, profile, stats, FAQ and policy pages. Payments are simulated.">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4f8f6;--card:#fff;--ink:#10201a;--mute:#55685f;--line:#dbe7e1;--acc:#067a55;--tint:#e3f4ec;--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0b1310;--card:#121d18;--ink:#ecf5f0;--mute:#97ada3;--line:#233a30;--acc:#3fd39a;--tint:#153026;--on:#05140d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0b1310;--card:#121d18;--ink:#ecf5f0;--mute:#97ada3;--line:#233a30;--acc:#3fd39a;--tint:#153026;--on:#05140d}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:inherit;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 "Space Grotesk",system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:20px 16px 48px}
+.hero,#view{max-width:680px;margin-inline:auto}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
+aside .item{display:block;font-size:.85rem}
+.av{width:46px;height:46px;flex:none;border-radius:12px;background:var(--acc);color:var(--on);display:grid;place-items:center;font-weight:700;font-size:1.2rem}
+#list .item{transition:border-color .15s}#list .item:hover{border-color:var(--acc)}
+#list .info>a{font-weight:700;font-size:1.05rem;text-decoration:none;color:var(--ink)}
+@media(max-width:480px){.av{display:none}}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 16px}
+button.on,button.main{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:700}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.top{justify-content:space-between}
+.hero{text-align:center;padding:32px 16px;margin-block:28px;background:var(--card);border:1px solid var(--line);border-radius:24px}
+h1{font-size:clamp(2rem,8vw,3.2rem);letter-spacing:-.03em;line-height:1.1}
+h2{font-size:1.15rem;margin:32px 0 10px}
+.step{margin:12px 0 18px;gap:14px}
+.step button{width:44px;height:44px;padding:0;font-size:1.4rem}
+#bid{width:190px;text-align:center;font-size:2rem;font-weight:700;color:var(--acc);background:none;border:0;border-bottom:2px dashed var(--acc)}
+.mute,small{color:var(--mute);font-size:.82rem}
+ol,ul{list-style:none;display:grid;gap:8px}
+.item{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:8px}
+.item.first{background:var(--tint);border-color:var(--acc)}
+.rank{font-weight:700;font-size:1.3rem;min-width:40px;color:var(--acc)}
+.info{flex:1;min-width:0;overflow-wrap:anywhere}
+.amt{text-align:right;font-weight:700}
+.amt button{display:block;margin-top:8px;font-size:.75rem;padding:4px 10px;font-weight:400}
+a{color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:32px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 4px}
+.stats b{display:block;font-size:1.3rem;overflow-wrap:anywhere}
+dialog{margin:auto;width:min(420px,92vw);max-height:90vh;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:20px}
+dialog::backdrop{background:#0009}
+form{display:grid;gap:10px}
+input:not([type=checkbox]):not(#bid),select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:.85rem}
+details{border-top:1px solid var(--line);padding:10px 0}
+nav{display:flex;gap:16px;overflow-x:auto;padding:14px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+nav a,footer a{text-decoration:none}
+#view h1{font-size:2rem;margin:28px 0 12px}
+#view p{margin:8px 0}
+footer{margin-top:40px;border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:wrap;gap:14px;justify-content:center;font-size:.85rem}
+[hidden]{display:none!important}
+.socs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.soc{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;font-size:.82rem;text-decoration:none;color:var(--ink)}
+.soc.insta svg{color:#c2367a}.soc.yt svg{color:#d32f2f}
+a.soc:hover{border-color:var(--acc)}
+.bg{width:38px;height:38px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--mute);transition:color .15s,border-color .15s}
+.bg:hover{color:var(--acc);border-color:var(--acc)}
+.bgwrap{position:relative}
+#bgmenu{position:absolute;right:0;top:46px;z-index:5;width:190px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px #0003;text-align:left}
+#bgmenu strong{display:block;padding:4px 10px 8px;font-size:.82rem;color:var(--mute)}
+#bgmenu button{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:8px;background:none;padding:8px 10px}
+#bgmenu button:hover,#bgmenu button[aria-pressed=true]{background:var(--tint)}
+#bgmenu i{width:20px;height:20px;border-radius:50%;border:1px solid #8886}
+#bgmenu button[aria-pressed=true]::after{content:"✓";margin-left:auto;color:var(--acc);font-weight:700}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);line-height:1.15}
+.brand strong{display:block;font-size:1.25rem;letter-spacing:-.02em}
+.brand small{display:block;font-size:.68rem}
+@media(max-width:420px){.brand small{display:none}}
+html{scroll-behavior:smooth}
+body{min-width:320px}
+main{width:min(100%,1120px);padding:clamp(14px,3vw,28px) clamp(12px,3vw,24px) 48px}
+button,a,input,select{ -webkit-tap-highlight-color:transparent}
+button{min-height:42px;transition:transform .15s ease,border-color .15s ease,background-color .15s ease}
+button:hover{transform:translateY(-1px)}
+.top{gap:14px;padding-block:4px 12px}
+.top>.row{gap:8px}
+.brand{flex:none}
+.brand svg{filter:drop-shadow(0 3px 5px #067a5526)}
+nav{flex-wrap:wrap;gap:8px;padding:12px 0 16px}
+nav a{flex:1 1 auto;text-align:center;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-weight:500;transition:color .15s,border-color .15s,background-color .15s}
+nav a:hover{color:var(--acc);border-color:var(--acc);background:var(--tint)}
+.hero{max-width:840px;width:100%;position:relative;overflow:hidden;padding:clamp(24px,5vw,48px) clamp(16px,5vw,40px);margin-block:clamp(20px,4vw,36px);background:linear-gradient(135deg,var(--card),var(--tint));border-radius:28px;box-shadow:0 18px 48px #10201a12}
+.hero::after{content:"";position:absolute;width:220px;height:220px;right:-110px;top:-110px;border:1px solid var(--acc);border-radius:50%;opacity:.14;box-shadow:0 0 0 24px var(--tint),0 0 0 48px var(--tint);pointer-events:none}
+.hero h1{font-size:clamp(2rem,6vw,3.35rem)}
+.hero-kicker{display:inline-flex;align-items:center;gap:7px;margin-bottom:8px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--acc);font-size:.76rem;font-weight:700;letter-spacing:.08em}
+.hero-copy{max-width:480px;margin:12px auto 0;color:var(--mute);font-size:clamp(.95rem,2.4vw,1.08rem)}
+.step{margin:18px 0 16px}
+.step button{width:46px;height:46px;border-radius:14px;font-weight:700}
+#bid{max-width:56vw}
+#cats{gap:8px}
+#cats button{min-width:76px}
+button.main{box-shadow:0 7px 18px #067a5526}
+.hero>p:last-of-type{margin-top:18px!important}
+.hero>small{display:block;margin:16px auto 0;max-width:560px}
+.cols{gap:clamp(18px,3vw,32px)}
+.cols>section,.cols>aside{min-width:0}
+.cols h2{margin-top:26px;margin-bottom:12px;font-size:1.12rem}
+#q{margin-bottom:8px}
+#list{gap:10px}
+#list .item{display:grid;grid-template-columns:42px 46px minmax(0,1fr) auto;align-items:center;gap:12px;margin:0;padding:14px;border-radius:16px;box-shadow:0 5px 18px #10201a08}
+#list .item.first{box-shadow:0 8px 24px #067a5518}
+#list .rank{font-size:1.1rem;min-width:0;text-align:center}
+#list .av{width:42px;height:42px;border-radius:14px}
+#list .info>a{display:inline-block;margin-bottom:2px}
+#list .amt{white-space:nowrap;font-size:1.02rem}
+#list .amt button{min-height:36px;margin-top:8px;border-radius:999px}
+aside .item{border-radius:14px;box-shadow:0 5px 18px #10201a08}
+.socs{row-gap:7px}
+.soc{min-height:32px}
+.stats{gap:8px;margin-top:28px;padding:14px;border-radius:18px;box-shadow:0 8px 28px #10201a08}
+.stats>div{min-width:0;padding:8px 4px}
+.stats b{font-size:clamp(1.05rem,3vw,1.35rem)}
+#view{padding:0 4px}
+#view h1{font-size:clamp(1.8rem,5vw,2.3rem)}
+#view details{padding:14px 0}
+#view summary{cursor:pointer;font-weight:700}
+#dataStatus{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+#retry{margin-top:8px}
+#saveError{color:#d32f2f}
+dialog{box-shadow:0 24px 80px #0004}
+dialog button{min-height:44px}
+footer{padding-bottom:8px}
+footer a{padding:7px 4px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline-offset:3px}
+@media(max-width:800px){
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .cols aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}
+  .cols aside h2{margin-top:24px}
+  .cols aside h2:nth-of-type(2){grid-column:2;grid-row:1}
+  #mini{grid-column:1;grid-row:2}
+  #activity{grid-column:2;grid-row:2}
+}
+@media(max-width:560px){
+  .top{align-items:center;flex-wrap:wrap}
+  .top>.row{flex:1 1 100%;justify-content:space-between}
+  nav{gap:6px;padding-block:10px 14px}
+  nav a{padding:7px 9px;font-size:.86rem}
+  .hero{border-radius:22px}
+  .hero-kicker{font-size:.68rem}
+  .step{gap:10px}
+  .step button{width:42px;height:42px}
+  #cats button{min-width:0;padding-inline:14px}
+  #list .item{grid-template-columns:36px minmax(0,1fr);gap:8px 10px;padding:12px}
+  #list .av{display:none}
+  #list .rank{grid-column:1;grid-row:1;align-self:start;padding-top:4px}
+  #list .info{grid-column:2;grid-row:1}
+  #list .amt{grid-column:2;grid-row:2;display:flex;align-items:center;justify-content:flex-start;gap:10px;text-align:left}
+  #list .amt button{margin:0}
+  .cols aside{grid-template-columns:minmax(0,1fr)}
+  .cols aside h2:nth-of-type(2){grid-column:1;grid-row:auto}
+  #mini,#activity{grid-column:1;grid-row:auto}
+  .stats{gap:2px;padding:10px 4px}
+}
+@media(max-width:360px){
+  main{padding-inline:10px}
+  .top>.row{gap:5px}
+  .top>.row>button{padding-inline:11px}
+  #bgbtn{width:40px;height:40px}
+  nav a{padding-inline:7px;font-size:.81rem}
+  .item{padding:11px}
+  .stats small{font-size:.7rem}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="row top"><a href="#home" class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="38" height="38" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#067a55"/><circle cx="32" cy="15" r="5" fill="#f4c95d"/><path d="M16 38L32 25l16 13M20 50l12-10 12 10" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Rankvia</strong><small>Rise. Rank. Be seen.</small></span></a><span class="row"><button id="all" class="on">All-time</button><button id="today">Today</button><span class="bgwrap"><button type="button" class="bg" id="bgbtn" title="Change background" aria-label="Change background" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.5-1-2.6 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4C21 6.700 17 3 12 3Z"/><circle cx="7.5" cy="11.5" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></svg></button><div id="bgmenu" hidden><strong>Background</strong></div></span></span></div>
+<nav aria-label="Main navigation"><a href="#home">Home</a><a href="#daily">Daily</a><a href="#categories">Categories</a><a href="#stats">Stats</a><a href="#about">About</a><a href="#faq">FAQ</a></nav>
+<p id="dataStatus" class="mute" role="status" aria-live="polite">Loading shared leaderboard...</p>
+<button id="retry" type="button" hidden>Retry</button>
+<div id="home">
+<div class="hero">
+<p class="hero-kicker">★ YOUR MOMENT STARTS HERE</p>
+<h1>Claim #1 for</h1>
+<p class="hero-copy">Stand out, get discovered, and climb the Rankvia leaderboard.</p>
+<div class="row step"><button id="minus" aria-label="Decrease">−</button><input id="bid" type="number" min="10" max="1000000" aria-label="Amount in rupees"><button id="plus" aria-label="Increase">+</button></div>
+<div class="row" id="cats"></div>
+<p style="margin-top:14px"><button class="main" id="claim">Claim rank</button></p>
+<small>Amounts are in rupees. Demo site: no money is charged and sample profiles are fictional.</small>
+</div>
+<div class="cols"><section>
+<h2 id="title">All-time ranking</h2>
+<input id="q" type="search" placeholder="Search by name, Instagram or YouTube" aria-label="Search by name, Instagram or YouTube">
+<p id="none" class="mute" hidden>No matching member found.</p>
+<ol id="list"></ol>
+</section><aside>
+<h2>Today’s top 3</h2>
+<ul id="mini"></ul>
+<h2>Latest activity</h2>
+<ul id="activity"></ul>
+</aside></div>
+<div class="stats"><div><b id="visits">0</b><small>visits</small></div><div><b id="total">₹0</b><small>total payments</small></div><div><b id="count">0</b><small>members</small></div></div>
+</div>
+<div id="view" hidden></div>
+<footer><a href="#rules">Rules</a><a href="#terms">Terms</a><a href="#privacy">Privacy</a><a href="#contact">Contact</a></footer>
+</main>
+<dialog id="dlg"><form id="f">
+<h3>Claim your rank: <span id="chosen"></span></h3>
+<input id="name" maxlength="30" placeholder="Your name" aria-label="Name" required>
+<input id="insta" maxlength="30" pattern="@?[A-Za-z0-9._]{1,30}" placeholder="Instagram ID" aria-label="Instagram ID">
+<input id="yt" maxlength="31" pattern="@?[A-Za-z0-9._\-]{3,30}" placeholder="YouTube handle" aria-label="YouTube handle">
+<small id="need" class="mute" style="color:#d32f2f" hidden>Add at least one: Instagram ID or YouTube handle.</small>
+<small class="mute">Add at least one: Instagram ID or YouTube handle. Both is even better.</small>
+<input id="bio" maxlength="80" placeholder="One line about yourself" aria-label="Bio">
+<select id="cat" aria-label="Category"><option>Men</option><option>Women</option><option>Other</option></select>
+<select id="pm" aria-label="Payment method"><option>UPI</option><option>Credit / Debit card</option><option>Net banking</option><option>Wallet</option><option>PayPal</option></select>
+<label class="check"><input type="checkbox" required>I am 18 or over, these are my accounts and I agree to show them publicly.</label>
+<small id="saveError" role="alert" hidden></small>
+<button class="main" id="submitClaim">Pay (demo)</button>
+<button type="button" id="close">Cancel</button>
+</form></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const key=p=>p.insta||('yt:'+(p.yt||'').toLowerCase());
+const rs=n=>'₹'+n.toLocaleString('en-IN');
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let pays=[],visits=0,dataState='loading';
+let today=false,cat='All';
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text??'';if(cls)e.className=cls;return e}
+const clicks=load('ws-clicks',{});
+const ago=t=>{const h=Math.floor((Date.now()-t)/36e5);return h<1?'just now':h<24?h+'h ago':Math.floor(h/24)+'d ago'};
+function ranked(){
+  const start=new Date().setHours(0,0,0,0),m=new Map();
+  pays.filter(p=>!today||p.t>=start).forEach(p=>{const k=key(p),o=m.get(k);m.set(k,{...p,insta:p.insta||o?.insta,yt:p.yt||o?.yt,amt:(o?o.amt:0)+p.amt})});
+  return [...m.values()].filter(p=>cat==='All'||p.cat===cat).sort((a,b)=>b.amt-a.amt||a.t-b.t)}
+const icons={
+  insta:'<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7l1.500-3h5L16 7"/><circle cx="12" cy="13.500" r="3.500"/>',
+  yt:'<circle cx="12" cy="12" r="9"/><path d="M10 8.500l6 3.500-6 3.500z"/>'};
+function social(type,id,label,url){
+  const a=el(id.startsWith('sample_')?'span':'a','','soc '+type);
+  if(a.tagName==='A'){a.href=url+encodeURIComponent(id);a.target='_blank';a.rel='noopener noreferrer'}
+  a.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">'+icons[type]+'</svg>';
+  a.append(el('span',label));return a}
+function link(p){
+  const w=el('div','','socs');
+  if(p.insta)w.append(social('insta',p.insta,'Instagram: @'+p.insta,'https://instagram.com/'));
+  if(p.yt)w.append(social('yt',p.yt,'YouTube: @'+p.yt,'https://youtube.com/@'));
+  return w}
+const setBid=v=>{$('bid').value=Math.min(1000000,Math.max(10,Math.round(v)||10))};
+function open_(){setBid(+$('bid').value);$('chosen').textContent=rs(+$('bid').value);$('dlg').showModal()}
+function render(){
+  const r=ranked();
+  setBid(r.length?r[0].amt+1:10);
+  $('title').textContent=(today?'Today’s':'All-time')+' ranking';
+  $('cats').replaceChildren(...['All','Men','Women','Other'].map(c=>{const b=el('button',c,c===cat?'on':'');b.onclick=()=>{cat=c;render()};return b}));
+  $('list').replaceChildren(...r.map((p,i)=>{
+    const li=el('li','',i?'item':'item first'),info=el('div','','info'),amt=el('div',rs(p.amt),'amt'),b=el('button','claim for '+rs(p.amt+1));
+    b.onclick=()=>{setBid(p.amt+1);open_()};amt.append(b);
+    const n=el('a',p.name);n.href='#'+pid(key(p));
+    n.onclick=()=>{clicks[key(p)]=(clicks[key(p)]||0)+1;save('ws-clicks',clicks)};
+    info.append(n,el('div',p.bio||'','bio'),link(p),el('div',p.cat+' · '+ago(p.t)+' · '+(clicks[key(p)]||0)+' clicks','mute'));
+    li.append(el('span','#'+(i+1),'rank'),el('span',p.name.replace('Sample ','').charAt(0).toUpperCase(),'av'),info,amt);li.dataset.q=(p.name+' @'+(p.insta||'')+' @'+(p.yt||'')).toLowerCase();return li}));
+  const was=today;today=true;const top=ranked().slice(0,3);today=was;
+  $('mini').replaceChildren(...(top.length?top.map((p,i)=>{const li=el('li','','item'),d=el('div','','info');d.append(el('div','#'+(i+1)+' '+p.name+' · '+rs(p.amt)),link(p));li.append(d);return li}):[el('li','No claims yet today.','item')]));
+  if(!r.length&&dataState==='ready')$('list').append(el('li','No one here yet. You can take the first rank.','item'));
+  $('activity').replaceChildren(...[...pays].sort((a,b)=>b.t-a.t).slice(0,5).map(p=>{const li=el('li','','mute');li.append(el('div',p.name+' paid '+rs(p.amt)+' · '+new Date(p.t).toLocaleDateString('en-IN')),link(p));return li}));
+  find();
+  $('visits').textContent=visits;
+  $('total').textContent=rs(pays.reduce((a,p)=>a+p.amt,0));
+  $('count').textContent=new Set(pays.map(p=>key(p))).size;
+}
+async function loadEntries(){
+  dataState='loading';
+  $('dataStatus').textContent='Loading shared leaderboard...';
+  $('dataStatus').hidden=false;
+  $('retry').hidden=true;
+  route();
+  try{
+    const response=await fetch('/api/entries',{headers:{Accept:'application/json'}});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'Unable to load shared data.');
+    if(!data||!Array.isArray(data.entries)||!Number.isSafeInteger(data.visits))throw new Error('Invalid database response.');
+    pays=data.entries;visits=data.visits;dataState='ready';
+    $('dataStatus').hidden=true;
+  }catch(error){
+    console.error('Unable to load the shared leaderboard:',error);
+    dataState='error';
+    $('dataStatus').textContent='Shared leaderboard could not be loaded. Please try again.';
+    $('retry').hidden=false;
+  }
+  route();
+}
+function find(){
+  const q=$('q').value.trim().toLowerCase();let n=0;
+  for(const li of $('list').children){li.hidden=!!q&&!(li.dataset.q||'').includes(q);if(!li.hidden)n++}
+  $('none').hidden=!q||n>0;
+}
+$('q').oninput=find;
+const hostTheme=document.documentElement.getAttribute('data-theme');
+function paint(v){
+  const r=document.documentElement,[mode,color]=v.split(',');
+  if(mode)r.setAttribute('data-theme',mode);else if(hostTheme)r.setAttribute('data-theme',hostTheme);else r.removeAttribute('data-theme');
+  if(color)r.style.setProperty('--bg',color);else r.style.removeProperty('--bg');
+}
+const menu=(open)=>{$('bgmenu').hidden=!open;$('bgbtn').setAttribute('aria-expanded',open)};
+const choices=[['','Default','linear-gradient(135deg,#f4f8f6 50%,#0b1310 50%)'],['light,#ffffff','White','#ffffff'],['light,#fbf3e4','Sand','#fbf3e4'],['light,#fdeef2','Rose','#fdeef2'],['dark,#06241b','Forest','#06241b'],['dark,#000000','Black','#000000']];
+let bg=load('ws-bg','');
+for(const [v,label,sw] of choices){
+  const b=el('button'),i=el('i');b.type='button';b.value=v;i.style.background=sw;b.append(i,label);b.setAttribute('aria-pressed',v===bg);
+  b.onclick=()=>{bg=v;paint(v);save('ws-bg',v);for(const x of $('bgmenu').querySelectorAll('button'))x.setAttribute('aria-pressed',x.value===v);menu(false)};
+  $('bgmenu').append(b)}
+paint(bg);
+$('bgbtn').onclick=()=>menu($('bgmenu').hidden);
+addEventListener('click',e=>{if(!e.target.closest('.bgwrap'))menu(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
+const pid=i=>'p-'+[...i].map(c=>c.charCodeAt(0).toString(16)).join('');
+const go=h=>{if(location.hash.slice(1)===h)route();else location.hash=h};
+$('all').onclick=()=>go('home');
+$('today').onclick=()=>go('today');
+const text={
+about:['About Rankvia',['Rankvia is a public leaderboard where ambitious people claim their place and get noticed.','Every member appears with their name and their Instagram ID and/or YouTube handle, so visitors can discover who they are and follow them on either platform. Rankings are transparent: the higher your total payment, the higher your position.','Here, “strongest” refers to leaderboard position only. It is not a test of real strength, and there are no prizes or returns.']],
+rules:['Rules',['Only people aged 18 or over, using their own Instagram ID or YouTube channel (at least one is required).','Rank is based on total payment. On equal amounts, whoever paid first ranks higher.','Entries with fake Instagram IDs or YouTube handles, offensive names or someone else’s identity will be removed.','There are no prizes, returns or investment benefits.']],
+terms:['Terms (draft)',['By paying, you agree to the Rules.','No position is permanent. Anyone can pay more and move above you.','Refund policy: [add before launch].']],
+privacy:['Privacy (draft)',['Your name, Instagram ID and/or YouTube handle, bio, category and amount are shown publicly.','Leaderboard entries and the visit count are stored in the shared Rankvia database.','To have an entry removed, see the Contact page.']],
+contact:['Contact',['Email: jp243873@gmail.com','For reports or removal requests, include the Instagram ID or YouTube handle.']]};
+const faq=[['How do I move up?','Pay again. Your total adds up.'],['Can I get a refund?','The refund policy will be decided before launch.'],['Why are an Instagram ID or YouTube handle shown?','So people can recognise you. Add at least one of the two, or both, and visitors can find you on either platform.'],['Are payments real?','No, this is a demo.']];
+function route(){
+  const h=location.hash.slice(1)||'home',home=h==='home'||h==='today',v=$('view');
+  today=h==='today';$('all').className=h==='home'?'on':'';$('today').className=today?'on':'';
+  $('home').hidden=!home;v.hidden=home;
+  if(home){render();return}
+  v.replaceChildren();
+  const add=(...x)=>v.append(...x),item=(a,b)=>{const d=el('div','','item');d.append(el('span',a,'info'),el('strong',b));return d};
+  const sum=a=>a.reduce((t,p)=>t+p.amt,0);
+  if(text[h]){add(el('h1',text[h][0]),...text[h][1].map(t=>el('p',t)))}
+  else if(h==='faq'){add(el('h1','FAQ'),...faq.map(([q,a])=>{const d=el('details');d.append(el('summary',q),el('p',a));return d}))}
+  else if(h==='categories'){add(el('h1','Categories'),...['Men','Women','Other'].map(c=>{const x=pays.filter(p=>p.cat===c),d=item(c,new Set(x.map(p=>key(p))).size+' members · '+rs(sum(x))),b=el('button','View');b.onclick=()=>{cat=c;go('home')};d.append(b);return d}))}
+  else if(h==='stats'){add(el('h1','Stats'),item('Visits',visits),item('Total payments',rs(sum(pays))),item('Payments count',pays.length),item('Members',new Set(pays.map(p=>key(p))).size),item('Largest single payment',rs(Math.max(0,...pays.map(p=>p.amt)))))}
+  else if(h==='daily'){
+    const days={};[...pays].sort((a,b)=>b.t-a.t).forEach(p=>{const d=new Date(p.t).toLocaleDateString('en-IN');((days[d]??={})[key(p)]??={name:p.name,amt:0}).amt+=p.amt});
+    add(el('h1','Daily winners'),...Object.entries(days).map(([d,m])=>{const w=Object.values(m).sort((a,b)=>b.amt-a.amt)[0];return item(d+' · '+w.name,rs(w.amt))}))}
+  else{
+    const x=pays.filter(p=>pid(key(p))===h);
+    if(!x.length){add(el('h1','Page not found'));return}
+    const p={...x[x.length-1],insta:x.findLast(q=>q.insta)?.insta,yt:x.findLast(q=>q.yt)?.yt};
+    add(el('h1',p.name),link(p),item('Category',p.cat),item('Total paid',rs(sum(x))),...x.map(q=>item(new Date(q.t).toLocaleDateString('en-IN'),rs(q.amt))))}
+  scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+$('minus').onclick=()=>setBid(+$('bid').value-100);
+$('plus').onclick=()=>setBid(+$('bid').value+100);
+$('claim').onclick=open_;
+$('close').onclick=()=>$('dlg').close();
+$('retry').onclick=loadEntries;
+$('f').onsubmit=async e=>{
+  e.preventDefault();
+  const name=$('name').value.trim(),insta=$('insta').value.trim().replace(/^@/,'').toLowerCase(),yt=$('yt').value.trim().replace(/^@/,'');
+  $('need').hidden=!!(insta||yt);
+  if(!name||!(insta||yt))return;
+  const entry={name,insta,cat:$('cat').value,bio:$('bio').value.trim(),yt,amt:+$('bid').value};
+  const submit=$('submitClaim');
+  $('saveError').hidden=true;submit.disabled=true;submit.textContent='Saving...';
+  try{
+    const response=await fetch('/api/entries',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry)});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'Unable to save this entry.');
+    if(!data||!data.entry)throw new Error('Invalid database response.');
+    pays.push(data.entry);dataState='ready';render();$('dlg').close();e.target.reset();cat='All';go('home');
+  }catch(error){
+    console.error('Unable to save the entry:',error);
+    $('saveError').textContent='Could not save your entry. Please try again.';
+    $('saveError').hidden=false;
+  }finally{
+    submit.disabled=false;submit.textContent='Pay (demo)';
+  }
+};
+route();
+loadEntries();
+</script>
+</body>
+</html>
