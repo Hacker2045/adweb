@@ -307,8 +307,9 @@ function paint(v){
   if(color)r.style.setProperty('--bg',color);else r.style.removeProperty('--bg');
 }
 const menu=(open)=>{$('bgmenu').hidden=!open;$('bgbtn').setAttribute('aria-expanded',open)};
-const choices=[['','Default','linear-gradient(135deg,#f4f8f6 50%,#0b1310 50%)'],['light,#ffffff','White','#ffffff'],['light,#fbf3e4','Sand','#fbf3e4'],['light,#fdeef2','Rose','#fdeef2'],['dark,#06241b','Forest','#06241b'],['dark,#000000','Black','#000000']];
-let bg=load('ws-bg','');
+const choices=[['light,#fbf3e4','Sand','#fbf3e4'],['light,#fdeef2','Rose','#fdeef2'],['dark,#000000','Black','#000000']];
+let bg=load('ws-bg','light,#fdeef2');
+if(!choices.some(([value])=>value===bg)){bg='light,#fdeef2';save('ws-bg',bg)}
 for(const [v,label,sw] of choices){
   const b=el('button'),i=el('i');b.type='button';b.value=v;i.style.background=sw;b.append(i,label);b.setAttribute('aria-pressed',v===bg);
   b.onclick=()=>{bg=v;paint(v);save('ws-bg',v);for(const x of $('bgmenu').querySelectorAll('button'))x.setAttribute('aria-pressed',x.value===v);menu(false)};
