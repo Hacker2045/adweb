@@ -47,7 +47,7 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({ profile });
   } catch (error) {
     if (error.statusCode) return res.status(error.statusCode).json({ error: error.message });
-    console.error("Rankvia YouTube profile lookup failed:", error.message);
+    console.error("GetBoostly YouTube profile lookup failed:", error.message);
     return res.status(500).json({ error: "Could not load the YouTube profile." });
   }
 };

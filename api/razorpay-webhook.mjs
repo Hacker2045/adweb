@@ -54,7 +54,7 @@ export async function POST(request) {
     return jsonResponse({ received: true });
   } catch (error) {
     if (error.statusCode) return jsonResponse({ error: error.message }, error.statusCode);
-    console.error("Rankvia Razorpay webhook failed:", error.message);
+    console.error("GetBoostly Razorpay webhook failed:", error.message);
     return jsonResponse({ error: "Could not process the payment webhook." }, 500);
   }
 }

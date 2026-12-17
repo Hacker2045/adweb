@@ -53,7 +53,7 @@ module.exports = async function handler(req, res) {
     if (error.statusCode) {
       return res.status(error.statusCode).json({ error: error.message });
     }
-    console.error("Rankvia database request failed:", error.message);
+    console.error("GetBoostly database request failed:", error.message);
     return res.status(500).json({ error: "Database request failed." });
   }
 };

@@ -1,4 +1,4 @@
-Rankvia
+GetBoostly
 
 Local development:
 - Install dependencies: npm install
@@ -12,6 +12,9 @@ Local development:
   or share them in chat.
 
 Vercel deployment:
+- Add getboostly.in under the Vercel project's Settings > Domains. Configure
+  the DNS records Vercel displays at the domain registrar and wait for domain
+  verification before using the custom URL.
 - Add MONGODB_URI in the Vercel project's Environment Variables.
 - MONGODB_DB can optionally be set to "rankvia" (the default).
 - Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET using keys from the same
@@ -25,13 +28,15 @@ Vercel deployment:
   the no-refund terms and legal pages are reviewed. Set it to "true" only when
   you intentionally enable the matching Razorpay mode.
 - Configure the Razorpay webhook URL as
-  https://rankvia-demo-20261216.vercel.app/api/razorpay-webhook and enable the
-  payment.captured event. Use the webhook secret for the same Razorpay mode.
+  https://getboostly.in/api/razorpay-webhook after the custom domain is
+  verified; enable the payment.captured event and use the webhook secret for
+  the same Razorpay mode.
 - Redeploy after changing environment variables. Keep all credentials out of
   source control and chat.
 
 MongoDB Compass is a database client, not the database server. Use the same
 MongoDB Atlas connection string in Compass to inspect the shared database.
+The existing MongoDB database name remains "rankvia" to preserve current data.
 
 The open leaderboard checks for new entries every 15 seconds and pauses checks
 while its browser tab is hidden. Background refreshes do not increment visits.

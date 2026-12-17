@@ -3,14 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rankvia</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%20width%3D%2238%22%20height%3D%2238%22%20aria-hidden%3D%22true%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2232%22%20fill%3D%22%23067a55%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2215%22%20r%3D%225%22%20fill%3D%22%23f4c95d%22/%3E%3Cpath%20d%3D%22M16%2038L32%2025l16%2013M20%2050l12-10%2012%2010%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
-<meta name="claude:search" content="A pay-to-rank leaderboard. Rankvia uses Razorpay checkout and counts only captured, server-verified payments. Historical demo entries are displayed separately and excluded from rankings and totals.">
+<title>GetBoostly | Rise. Rank. Be seen.</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<meta name="application-name" content="GetBoostly">
+<meta name="description" content="Boost your profile, claim your place, and get discovered on GetBoostly. Verified payments power the leaderboard.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GetBoostly">
+<meta property="og:title" content="GetBoostly | Rise. Rank. Be seen.">
+<meta property="og:description" content="Boost your profile, claim your place, and get discovered.">
+<meta name="theme-color" content="#211522">
+<meta name="claude:search" content="GetBoostly is a public social leaderboard. Razorpay checkout counts only captured, server-verified payments. Historical demo entries are shown separately and excluded from rankings and totals.">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#f4f8f6;--card:#fff;--ink:#10201a;--mute:#55685f;--line:#dbe7e1;--acc:#067a55;--tint:#e3f4ec;--on:#fff}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0b1310;--card:#121d18;--ink:#ecf5f0;--mute:#97ada3;--line:#233a30;--acc:#3fd39a;--tint:#153026;--on:#05140d}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#0b1310;--card:#121d18;--ink:#ecf5f0;--mute:#97ada3;--line:#233a30;--acc:#3fd39a;--tint:#153026;--on:#05140d}
+:root{color-scheme:light;--bg:#fff7fa;--card:#fff;--ink:#261a29;--mute:#746677;--line:#eadde9;--acc:#c43f79;--tint:#fbe8f0;--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#130d16;--card:#201725;--ink:#fbf1fc;--mute:#b9aabc;--line:#3a2b3f;--acc:#ff80b4;--tint:#352137;--on:#1b111e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#130d16;--card:#201725;--ink:#fbf1fc;--mute:#b9aabc;--line:#3a2b3f;--acc:#ff80b4;--tint:#352137;--on:#1b111e}
 :root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 *{box-sizing:inherit;margin:0;padding:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.55 "Space Grotesk",system-ui,sans-serif}
@@ -86,7 +93,7 @@ button:hover{transform:translateY(-1px)}
 .top{gap:14px;padding-block:4px 12px}
 .top>.row{gap:8px}
 .brand{flex:none}
-.brand svg{filter:drop-shadow(0 3px 5px #067a5526)}
+.brand img{filter:drop-shadow(0 3px 8px #c43f7940)}
 nav{flex-wrap:wrap;gap:8px;padding:12px 0 16px}
 nav a{flex:1 1 auto;text-align:center;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-weight:500;transition:color .15s,border-color .15s,background-color .15s}
 nav a:hover{color:var(--acc);border-color:var(--acc);background:var(--tint)}
@@ -100,7 +107,7 @@ nav a:hover{color:var(--acc);border-color:var(--acc);background:var(--tint)}
 #bid{max-width:56vw}
 #cats{gap:8px}
 #cats button{min-width:76px}
-button.main{box-shadow:0 7px 18px #067a5526}
+button.main{box-shadow:0 7px 18px #c43f7926}
 .hero>p:last-of-type{margin-top:18px!important}
 .hero>small{display:block;margin:16px auto 0;max-width:560px}
 .cols{gap:clamp(18px,3vw,32px)}
@@ -109,7 +116,7 @@ button.main{box-shadow:0 7px 18px #067a5526}
 #q{margin-bottom:8px}
 #list{gap:10px}
 #list .item{display:grid;grid-template-columns:42px 46px minmax(0,1fr) auto;align-items:center;gap:12px;margin:0;padding:14px;border-radius:16px;box-shadow:0 5px 18px #10201a08}
-#list .item.first{box-shadow:0 8px 24px #067a5518}
+#list .item.first{box-shadow:0 8px 24px #c43f7918}
 #demoList .item{border-style:dashed}
 .demo-label{display:inline-block;margin-left:8px;padding:2px 7px;border:1px solid var(--line);border-radius:999px;color:var(--mute);font-size:.7rem;font-weight:700;vertical-align:middle}
 #list .rank{font-size:1.1rem;min-width:0;text-align:center}
@@ -181,7 +188,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 </head>
 <body>
 <main>
-<div class="row top"><a href="#home" class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="38" height="38" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#067a55"/><circle cx="32" cy="15" r="5" fill="#f4c95d"/><path d="M16 38L32 25l16 13M20 50l12-10 12 10" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Rankvia</strong><small>Rise. Rank. Be seen.</small></span></a><span class="row"><button id="all" class="on">All-time</button><button id="today">Today</button><span class="bgwrap"><button type="button" class="bg" id="bgbtn" title="Change background" aria-label="Change background" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.5-1-2.6 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4C21 6.700 17 3 12 3Z"/><circle cx="7.5" cy="11.5" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></svg></button><div id="bgmenu" hidden><strong>Background</strong></div></span></span></div>
+<div class="row top"><a href="#home" class="brand"><img src="/logo.svg" width="38" height="38" alt=""><span><strong>GetBoostly</strong><small>Boost your profile. Own your rank.</small></span></a><span class="row"><button id="all" class="on">All-time</button><button id="today">Today</button><span class="bgwrap"><button type="button" class="bg" id="bgbtn" title="Change background" aria-label="Change background" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.5-1-2.6 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4C21 6.700 17 3 12 3Z"/><circle cx="7.5" cy="11.5" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></svg></button><div id="bgmenu" hidden><strong>Background</strong></div></span></span></div>
 <nav aria-label="Main navigation"><a href="#home">Home</a><a href="#daily">Daily</a><a href="#categories">Categories</a><a href="#stats">Stats</a><a href="#about">About</a><a href="#faq">FAQ</a></nav>
 <p id="dataStatus" class="mute" role="status" aria-live="polite">Loading shared leaderboard...</p>
 <button id="retry" type="button" hidden>Retry</button>
@@ -189,7 +196,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 <div class="hero">
 <p class="hero-kicker">★ YOUR MOMENT STARTS HERE</p>
 <h1>Claim #1 for</h1>
-<p class="hero-copy">Stand out, get discovered, and climb the Rankvia leaderboard.</p>
+<p class="hero-copy">Boost your visibility, claim your place, and get discovered.</p>
 <div class="row step"><button id="minus" aria-label="Decrease">−</button><input id="bid" type="number" min="10" max="1000000" aria-label="Amount in rupees"><button id="plus" aria-label="Increase">+</button></div>
 <div class="row" id="cats"></div>
 <p style="margin-top:14px"><button class="main" id="claim">Claim rank</button></p>
@@ -236,7 +243,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 <script>
 const $=id=>document.getElementById(id);
 const key=p=>p.insta||('yt:'+(p.yt||'').toLowerCase());
-const groupVerifiedPayments=window.rankviaLeaderboard.groupVerifiedPayments;
+const groupVerifiedPayments=window.getboostlyLeaderboard.groupVerifiedPayments;
 const youtubeProfiles=new Map();
 const rs=n=>'₹'+n.toLocaleString('en-IN');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
@@ -402,10 +409,10 @@ const go=h=>{if(location.hash.slice(1)===h)route();else location.hash=h};
 $('all').onclick=()=>go('home');
 $('today').onclick=()=>go('today');
 const text={
-about:['About Rankvia',['Rankvia is a public leaderboard where ambitious people claim their place and get noticed.','Every member appears with their name and their Instagram ID and/or YouTube handle, so visitors can discover who they are and follow them on either platform. Rankings count only captured payments verified by the server; historical demo entries are excluded.','Here, “strongest” refers to leaderboard position only. It is not a test of real strength, and there are no prizes or returns.']],
+about:['About GetBoostly',['GetBoostly is a public leaderboard where ambitious people claim their place and get noticed.','Every member appears with their name and their Instagram ID and/or YouTube handle, so visitors can discover who they are and follow them on either platform. Rankings count only captured payments verified by the server; historical demo entries are excluded.','Here, “strongest” refers to leaderboard position only. It is not a test of real strength, and there are no prizes or returns.']],
 rules:['Rules',['Only people aged 18 or over, using their own Instagram ID or YouTube channel (at least one is required).','Rank is based on total payment. On equal amounts, whoever paid first ranks higher.','Entries with fake Instagram IDs or YouTube handles, offensive names or someone else’s identity will be removed.','There are no prizes, returns or investment benefits.']],
 terms:['Terms and Conditions',['By paying through Razorpay Checkout, you agree to the Rules. An entry is added only after the payment is captured and verified.','No position is permanent. Anyone can pay more and move above you.','All payments are final and non-refundable, except where a refund is required by applicable law or Razorpay requirements. Please confirm your entry and amount before paying.']],
-privacy:['Privacy Policy',['Your name, Instagram ID and/or YouTube handle, YouTube channel name and profile image, bio, category and amount are shown publicly.','YouTube channel names and profile images are retrieved from the YouTube Data API. Leaderboard entries and the visit count are stored in the shared Rankvia database.','To have an entry removed, see the Contact page.']],
+privacy:['Privacy Policy',['Your name, Instagram ID and/or YouTube handle, YouTube channel name and profile image, bio, category and amount are shown publicly.','YouTube channel names and profile images are retrieved from the YouTube Data API. Leaderboard entries and the visit count are stored in the shared GetBoostly database.','To have an entry removed, see the Contact page.']],
 contact:['Contact',['Email: jp243873@gmail.com','For reports or removal requests, include the Instagram ID or YouTube handle.']]};
 const faq=[['How do I move up?','Pay again. Successful, verified payments add to your total.'],['Can I get a refund?','Payments are final and non-refundable, except where a refund is required by applicable law or Razorpay requirements. Contact us if you have a payment issue.'],['Why are an Instagram ID or YouTube handle shown?','So people can recognise you. Add at least one of the two, or both, and visitors can find you on either platform.'],['Are payments real?','When live checkout is enabled, payments are processed through Razorpay. Only captured payments verified on the server count; historical demo entries are shown separately and are not payments.']];
 function route(){
@@ -457,7 +464,7 @@ $('f').onsubmit=async e=>{
     let paymentHandled=false;
     const checkout=new window.Razorpay({
       key:data.keyId,order_id:data.order.id,amount:data.order.amount,currency:data.order.currency,
-      name:'Rankvia',description:'Rankvia leaderboard entry',prefill:{name},
+      name:'GetBoostly',description:'GetBoostly leaderboard entry',prefill:{name},
       theme:{color:'#c34b72'},
       handler:async payment=>{
         paymentHandled=true;
@@ -471,7 +478,7 @@ $('f').onsubmit=async e=>{
           $('dataStatus').hidden=false;
         }catch(error){
           console.error('Unable to verify the Razorpay payment:',error);
-          $('dataStatus').textContent='Payment was submitted, but Rankvia could not verify it yet. Do not pay again. Contact jp243873@gmail.com with payment ID '+payment.razorpay_payment_id+'.';
+          $('dataStatus').textContent='Payment was submitted, but GetBoostly could not verify it yet. Do not pay again. Contact jp243873@gmail.com with payment ID '+payment.razorpay_payment_id+'.';
           $('dataStatus').hidden=false;
         }
       },

@@ -1,7 +1,7 @@
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
-  root.rankviaLeaderboard = api;
+  root.getboostlyLeaderboard = api;
 })(typeof globalThis === "undefined" ? this : globalThis, function () {
   function groupVerifiedPayments(payments) {
     const groups = [];

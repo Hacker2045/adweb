@@ -19,7 +19,7 @@ module.exports = async function handler(req, res) {
         amount: amountPaise,
         currency: "INR",
         receipt: `rv_${crypto.randomUUID().replace(/-/g, "")}`,
-        notes: { purpose: "rankvia_leaderboard_entry" }
+        notes: { purpose: "getboostly_leaderboard_entry" }
       }
     });
 
@@ -43,7 +43,7 @@ module.exports = async function handler(req, res) {
     });
   } catch (error) {
     if (error.statusCode) return res.status(error.statusCode).json({ error: error.message });
-    console.error("Rankvia order creation failed:", error.message);
+    console.error("GetBoostly order creation failed:", error.message);
     return res.status(500).json({ error: "Could not create a payment order." });
   }
 };

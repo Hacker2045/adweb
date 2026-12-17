@@ -78,7 +78,7 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({ entry });
   } catch (error) {
     if (error.statusCode) return res.status(error.statusCode).json({ error: error.message });
-    console.error("Rankvia payment verification failed:", error.message);
+    console.error("GetBoostly payment verification failed:", error.message);
     return res.status(500).json({ error: "Could not verify the payment." });
   }
 };
