@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GetBoostly | Rise. Rank. Be seen.</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="application-name" content="GetBoostly">
+<meta name="apple-mobile-web-app-title" content="GetBoostly">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="Boost your profile, claim your place, and get discovered on GetBoostly. Verified payments power the leaderboard.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GetBoostly">
@@ -188,7 +193,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 </head>
 <body>
 <main>
-<div class="row top"><a href="#home" class="brand"><img src="/logo.svg" width="38" height="38" alt=""><span><strong>GetBoostly</strong><small>Boost your profile. Own your rank.</small></span></a><span class="row"><button id="all" class="on">All-time</button><button id="today">Today</button><span class="bgwrap"><button type="button" class="bg" id="bgbtn" title="Change background" aria-label="Change background" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.5-1-2.6 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4C21 6.700 17 3 12 3Z"/><circle cx="7.5" cy="11.5" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></svg></button><div id="bgmenu" hidden><strong>Background</strong></div></span></span></div>
+<div class="row top"><a href="#home" class="brand"><img src="/logo.svg" width="38" height="38" alt=""><span><strong>GetBoostly</strong><small>Boost your profile. Own your rank.</small></span></a><span class="row"><button id="installApp" type="button" hidden>Install app</button><button id="all" class="on">All-time</button><button id="today">Today</button><span class="bgwrap"><button type="button" class="bg" id="bgbtn" title="Change background" aria-label="Change background" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.5-1-2.6 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4C21 6.700 17 3 12 3Z"/><circle cx="7.5" cy="11.5" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></svg></button><div id="bgmenu" hidden><strong>Background</strong></div></span></span></div>
 <nav aria-label="Main navigation"><a href="#home">Home</a><a href="#daily">Daily</a><a href="#categories">Categories</a><a href="#stats">Stats</a><a href="#about">About</a><a href="#faq">FAQ</a></nav>
 <p id="dataStatus" class="mute" role="status" aria-live="polite">Loading shared leaderboard...</p>
 <button id="retry" type="button" hidden>Retry</button>
@@ -508,6 +513,38 @@ route();
 loadEntries();
 setInterval(()=>{if(!document.hidden&&!$('dlg').open)loadEntries(true)},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('dlg').open)loadEntries(true)});
+let installPrompt=null;
+const installButton=$('installApp');
+window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();
+  installPrompt=event;
+  installButton.hidden=false;
+});
+installButton.onclick=async()=>{
+  if(!installPrompt)return;
+  installButton.disabled=true;
+  try{
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+  }catch(error){
+    console.error('Unable to install GetBoostly:',error);
+  }finally{
+    installPrompt=null;
+    installButton.hidden=true;
+    installButton.disabled=false;
+  }
+};
+window.addEventListener('appinstalled',()=>{
+  installPrompt=null;
+  installButton.hidden=true;
+});
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('/service-worker.js').catch(error=>{
+      console.error('Unable to register the GetBoostly service worker:',error);
+    });
+  });
+}
 </script>
 </body>
 </html>

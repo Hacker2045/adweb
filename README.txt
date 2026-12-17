@@ -5,6 +5,9 @@ Local development:
 - Run tests: npm test
 - Run the Vercel development server: npx vercel dev
 - Use Node.js 22.
+- The site can be installed from supported mobile and desktop browsers as a
+  PWA. Offline mode caches only the app shell; live leaderboard data and
+  payments still require an internet connection.
 - Set MONGODB_URI, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, and
   RAZORPAY_WEBHOOK_SECRET in a local .env.local file. MONGODB_DB is optional.
 - Set YOUTUBE_API_KEY to enable YouTube channel profile photos.
