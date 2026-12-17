@@ -10,7 +10,8 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const entry = validateEntry(req.body?.entry);
+    const validatedEntry = validateEntry(req.body?.entry);
+    const { profilePhotoData, ...entry } = validatedEntry;
     const { keyId } = getRazorpayCredentials();
     const amountPaise = entry.amt * 100;
     const order = await razorpayRequest("orders", {
@@ -34,8 +35,18 @@ module.exports = async function handler(req, res) {
       amountPaise,
       currency: "INR",
       status: "created",
-      createdAt: new Date()
+      createdAt: new Date(),
+      ...(profilePhotoData ? { profilePhotoPending: true } : {})
     });
+    if (profilePhotoData) {
+      const pendingPhotos = database.collection("pendingProfilePhotos");
+      await pendingPhotos.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+      await pendingPhotos.insertOne({
+        _id: order.id,
+        data: profilePhotoData.split(",")[1],
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+      });
+    }
 
     return res.status(201).json({
       keyId,

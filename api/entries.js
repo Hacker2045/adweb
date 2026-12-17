@@ -48,7 +48,35 @@ module.exports = async function handler(req, res) {
       }).toArray(),
       stats.findOne({ _id: "visits" }, { projection: { _id: 0, count: 1 } })
     ]);
-    return res.status(200).json({ entries: items.map(publicEntry), visits: visitCount.count });
+    const photoKeys = [...new Set(items.flatMap(entry => [
+      ...(typeof entry.insta === "string" && entry.insta ? [`instagram:${entry.insta.toLowerCase()}`] : []),
+      ...(typeof entry.yt === "string" && entry.yt ? [`youtube:${entry.yt.toLowerCase()}`] : [])
+    ]))];
+    const photos = photoKeys.length
+      ? await database.collection("profilePhotos").find(
+        { _id: { $in: photoKeys } },
+        { projection: { _id: 1, updatedAt: 1 } }
+      ).toArray()
+      : [];
+    const photoByIdentity = new Map(photos.map(photo => [photo._id, photo]));
+    const publicEntries = items.map(entry => {
+      const identities = [
+        ...(typeof entry.insta === "string" && entry.insta ? [`instagram:${entry.insta.toLowerCase()}`] : []),
+        ...(typeof entry.yt === "string" && entry.yt ? [`youtube:${entry.yt.toLowerCase()}`] : [])
+      ];
+      const identity = identities.find(key => photoByIdentity.has(key));
+      const photo = identity && photoByIdentity.get(identity);
+      if (!photo) return publicEntry(entry);
+      const separator = identity.indexOf(":");
+      const platform = identity.slice(0, separator);
+      const handle = identity.slice(separator + 1);
+      const version = photo.updatedAt instanceof Date ? photo.updatedAt.getTime() : 0;
+      return publicEntry({
+        ...entry,
+        profilePhotoUrl: `/api/profile-photo?platform=${platform}&handle=${encodeURIComponent(handle)}&v=${version}`
+      });
+    });
+    return res.status(200).json({ entries: publicEntries, visits: visitCount.count });
   } catch (error) {
     if (error.statusCode) {
       return res.status(error.statusCode).json({ error: error.message });

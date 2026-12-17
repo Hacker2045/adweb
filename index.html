@@ -36,6 +36,11 @@ main{max-width:1040px;margin:auto;padding:20px 16px 48px}
 @media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
 aside .item{display:block;font-size:.85rem}
 .av{width:46px;height:46px;flex:none;border-radius:12px;background:var(--acc);color:var(--on);display:grid;place-items:center;font-weight:700;font-size:1.2rem}
+.profile-avatar{object-fit:cover}
+.profile-heading{display:flex;align-items:center;gap:14px}
+.profile-heading .profile-avatar,.profile-heading .av{width:72px;height:72px;border-radius:20px}
+.profile-heading h1{margin:0!important}
+.profile-photo-preview{width:72px;height:72px;border-radius:18px;object-fit:cover}
 #list .item{transition:border-color .15s}#list .item:hover{border-color:var(--acc)}
 #list .info>a{font-weight:700;font-size:1.05rem;text-decoration:none;color:var(--ink)}
 @media(max-width:480px){.av{display:none}}
@@ -126,6 +131,12 @@ button.main{box-shadow:0 7px 18px #c43f7926}
 #list{gap:10px}
 #list .item{display:grid;grid-template-columns:42px 46px minmax(0,1fr) auto;align-items:center;gap:12px;margin:0;padding:14px;border-radius:16px;box-shadow:0 5px 18px #10201a08}
 #list .item.first{box-shadow:0 8px 24px #c43f7918}
+#pagination{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin-top:16px;padding:0;overflow:visible;border:0;white-space:normal}
+#pagination button{min-width:40px;padding-inline:12px}
+#pagination button[aria-current="page"]{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:700}
+#pagination button:disabled{cursor:default;opacity:.45}
+#pagination .page-gap{padding-inline:4px;color:var(--mute)}
+#pagination .page-summary{flex-basis:100%;text-align:center;color:var(--mute);font-size:.82rem}
 #demoList .item{border-style:dashed}
 .demo-label{display:inline-block;margin-left:8px;padding:2px 7px;border:1px solid var(--line);border-radius:999px;color:var(--mute);font-size:.7rem;font-weight:700;vertical-align:middle}
 #list .rank{font-size:1.1rem;min-width:0;text-align:center}
@@ -216,6 +227,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 <input id="q" type="search" placeholder="Search by name, Instagram or YouTube" aria-label="Search by name, Instagram or YouTube">
 <p id="none" class="mute" hidden>No matching member found.</p>
 <ol id="list"></ol>
+<nav id="pagination" aria-label="Leaderboard pages"></nav>
 <div id="demoSection" hidden>
 <h2>Historical demo entries</h2>
 <p class="mute">These old entries are unverified, are not payments, and do not count toward rankings or totals.</p>
@@ -241,8 +253,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 <small class="mute">Add at least one: Instagram ID or YouTube handle. Both is even better.</small>
 <input id="bio" maxlength="80" placeholder="One line about yourself" aria-label="Bio">
 <select id="cat" aria-label="Category"><option>Men</option><option>Women</option><option>Other</option></select>
+<label for="profilePhoto">Profile photo (optional)</label>
+<input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photoHelp">
+<small id="photoHelp" class="mute">Optional. If uploaded, the photo appears publicly on your profile. JPEG, PNG or WebP; up to 5 MB. It is resized before saving.</small>
+<img id="photoPreview" class="profile-photo-preview" alt="Profile photo preview" hidden>
 <small class="mute">Choose an available payment method in Razorpay Checkout.</small>
-<label class="check"><input type="checkbox" required>I am 18 or over, these are my accounts and I agree to show them publicly.</label>
+<label class="check"><input type="checkbox" required>I am 18 or over, these are my accounts and I agree to show them and any uploaded profile photo publicly.</label>
 <small id="saveError" role="alert" hidden></small>
 <button class="main" id="submitClaim">Pay with Razorpay</button>
 <button type="button" id="close">Cancel</button>
@@ -279,6 +295,7 @@ function isPublicEntry(entry){
   return entry&&typeof entry==='object'&&!Array.isArray(entry)&&typeof entry.name==='string'&&
     optionalText(entry.insta)&&optionalText(entry.yt)&&typeof entry.cat==='string'&&
     Number.isFinite(entry.amt)&&Number.isFinite(entry.t)&&optionalText(entry.bio)&&
+    optionalText(entry.profilePhotoUrl)&&(!entry.profilePhotoUrl||entry.profilePhotoUrl.startsWith('/api/profile-photo?'))&&
     typeof entry.verified==='boolean'&&typeof entry.demo==='boolean';
 }
 function readPublicLeaderboardCache(){
@@ -345,7 +362,8 @@ for(const [profileKey,record] of Object.entries(youtubeProfileCache)){
 }
 let pays=cachedLeaderboard?cachedLeaderboard.entries:[],visits=cachedLeaderboard?cachedLeaderboard.visits:0;
 let dataState=cachedLeaderboard?'ready':'loading',entriesLoading=false;
-let today=false,cat='All';
+let today=false,cat='All',leaderboardPage=1;
+const leaderboardPageSize=20;
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text??'';if(cls)e.className=cls;return e}
 const clicks=load('ws-clicks',{});
 const ago=t=>{const h=Math.floor((Date.now()-t)/36e5);return h<1?'just now':h<24?h+'h ago':Math.floor(h/24)+'d ago'};
@@ -418,20 +436,82 @@ function link(p){
   if(p.insta)w.append(social('insta',p.insta,'Instagram: @'+p.insta,'https://instagram.com/'));
   if(p.yt)w.append(social('yt',p.yt,'YouTube: @'+p.yt,'https://youtube.com/@'));
   return w}
+function memberAvatar(member){
+  const initial=member.name.replace('Sample ','').charAt(0).toUpperCase();
+  if(!member.profilePhotoUrl)return el('span',initial,'av');
+  const image=el('img');image.className='av profile-avatar';image.src=member.profilePhotoUrl;
+  image.alt=member.name+' profile photo';image.loading='lazy';image.referrerPolicy='no-referrer';
+  image.onerror=()=>image.replaceWith(el('span',initial,'av'));
+  return image;
+}
 const setBid=v=>{$('bid').value=Math.min(1000000,Math.max(10,Math.round(v)||10))};
 function open_(){setBid(+$('bid').value);$('chosen').textContent=rs(+$('bid').value);$('dlg').showModal()}
-function render(){
-  const r=ranked();
-  setBid(r.length?r[0].amt+1:10);
-  $('title').textContent=(today?'Today’s':'All-time')+' ranking';
-  $('cats').replaceChildren(...['All','Men','Women','Other'].map(c=>{const b=el('button',c,c===cat?'on':'');b.onclick=()=>{cat=c;render()};return b}));
-  $('list').replaceChildren(...r.map((p,i)=>{
-    const li=el('li','',i?'item':'item first'),info=el('div','','info'),amt=el('div',rs(p.amt),'amt'),b=el('button','claim for '+rs(p.amt+1));
+function renderPagination(total,pageCount,start,end){
+  const pagination=$('pagination');
+  pagination.replaceChildren();
+  if(!total){pagination.hidden=true;return}
+  pagination.hidden=false;
+  if(pageCount>1){
+    const addButton=(label,page,{disabled=false,current=false,ariaLabel=label}={})=>{
+      const button=el('button',label);
+      button.type='button';
+      button.disabled=disabled;
+      button.setAttribute('aria-label',ariaLabel);
+      if(current)button.setAttribute('aria-current','page');
+      button.onclick=()=>{
+        leaderboardPage=page;
+        renderRankedList();
+        $('title').scrollIntoView({behavior:'smooth',block:'start'});
+      };
+      pagination.append(button);
+    };
+    addButton('‹',Math.max(1,leaderboardPage-1),{disabled:leaderboardPage===1,ariaLabel:'Previous page'});
+    let pages;
+    if(pageCount<=7)pages=Array.from({length:pageCount},(_,i)=>i+1);
+    else if(leaderboardPage<=4)pages=[1,2,3,4,5,'…',pageCount];
+    else if(leaderboardPage>=pageCount-3)pages=[1,'…',pageCount-4,pageCount-3,pageCount-2,pageCount-1,pageCount];
+    else pages=[1,'…',leaderboardPage-1,leaderboardPage,leaderboardPage+1,'…',pageCount];
+    for(const page of pages){
+      if(page==='…'){
+        const gap=el('span','…','page-gap');
+        gap.setAttribute('aria-hidden','true');
+        pagination.append(gap);
+      }else{
+        addButton(String(page),page,{current:page===leaderboardPage,ariaLabel:'Page '+page});
+      }
+    }
+    addButton('›',Math.min(pageCount,leaderboardPage+1),{disabled:leaderboardPage===pageCount,ariaLabel:'Next page'});
+  }
+  const summary=el('span',`${start+1}–${end} of ${total.toLocaleString('en-IN')} members`,'page-summary');
+  pagination.append(summary);
+}
+function renderRankedList(){
+  const query=$('q').value.trim().toLowerCase();
+  const results=ranked().map((member,index)=>({member,rank:index+1}))
+    .filter(({member})=>!query||(member.name+' @'+(member.insta||'')+' @'+(member.yt||'')).toLowerCase().includes(query));
+  const pageCount=Math.ceil(results.length/leaderboardPageSize);
+  leaderboardPage=Math.min(leaderboardPage,Math.max(pageCount,1));
+  const start=(leaderboardPage-1)*leaderboardPageSize;
+  const visible=results.slice(start,start+leaderboardPageSize);
+  $('list').replaceChildren(...visible.map(({member:p,rank})=>{
+    const li=el('li','',rank===1?'item first':'item'),info=el('div','','info'),amt=el('div',rs(p.amt),'amt'),b=el('button','claim for '+rs(p.amt+1));
     b.onclick=()=>{setBid(p.amt+1);open_()};amt.append(b);
     const n=el('a',p.name);n.href='#'+pid(p.memberKey);
     n.onclick=()=>{clicks[p.memberKey]=(clicks[p.memberKey]||0)+1;save('ws-clicks',clicks)};
     info.append(n,el('div',p.bio||'','bio'),link(p),el('div',p.cat+' · '+ago(p.t)+' · '+(clicks[p.memberKey]||0)+' clicks','mute'));
-    li.append(el('span','#'+(i+1),'rank'),el('span',p.name.replace('Sample ','').charAt(0).toUpperCase(),'av'),info,amt);li.dataset.q=(p.name+' @'+(p.insta||'')+' @'+(p.yt||'')).toLowerCase();return li}));
+    li.append(el('span','#'+rank,'rank'),memberAvatar(p),info,amt);
+    return li;
+  }));
+  $('none').hidden=!!query&&results.length>0;
+  if(!results.length&&!query&&dataState==='ready')$('list').append(el('li','No verified payments yet. You can take the first rank.','item'));
+  renderPagination(results.length,pageCount,start,start+visible.length);
+}
+function render(){
+  const r=ranked();
+  setBid(r.length?r[0].amt+1:10);
+  $('title').textContent=(today?'Today’s':'All-time')+' ranking';
+  $('cats').replaceChildren(...['All','Men','Women','Other'].map(c=>{const b=el('button',c,c===cat?'on':'');b.onclick=()=>{cat=c;leaderboardPage=1;render()};return b}));
+  renderRankedList();
   const demos=demoPays().sort((a,b)=>b.t-a.t);
   $('demoSection').hidden=!demos.length;
   $('demoList').replaceChildren(...demos.map(p=>{
@@ -441,10 +521,8 @@ function render(){
   }));
   const was=today;today=true;const top=ranked().slice(0,3);today=was;
   $('mini').replaceChildren(...(top.length?top.map((p,i)=>{const li=el('li','','item'),d=el('div','','info');d.append(el('div','#'+(i+1)+' '+p.name+' · '+rs(p.amt)),link(p));li.append(d);return li}):[el('li','No verified payments yet today.','item')]));
-  if(!r.length&&dataState==='ready')$('list').append(el('li','No verified payments yet. You can take the first rank.','item'));
   $('activity').replaceChildren(...[...pays].filter(p=>p.verified===true).sort((a,b)=>b.t-a.t).slice(0,5).map(p=>{const li=el('li','','mute');li.append(el('div',p.name+' paid '+rs(p.amt)+' · '+new Date(p.t).toLocaleDateString('en-IN')),link(p));return li}));
   if(!pays.some(p=>p.verified===true))$('activity').append(el('li','No verified payment activity yet.','mute'));
-  find();
   $('visits').textContent=visits;
   const verified=pays.filter(p=>p.verified===true);
   $('total').textContent=rs(verified.reduce((a,p)=>a+p.amt,0));
@@ -500,12 +578,7 @@ async function loadEntries(background=false){
     entriesLoading=false;
   }
 }
-function find(){
-  const q=$('q').value.trim().toLowerCase();let n=0;
-  for(const li of $('list').children){li.hidden=!!q&&!(li.dataset.q||'').includes(q);if(!li.hidden)n++}
-  $('none').hidden=!q||n>0;
-}
-$('q').oninput=find;
+$('q').oninput=()=>{leaderboardPage=1;renderRankedList()};
 const hostTheme=document.documentElement.getAttribute('data-theme');
 function paint(v){
   const r=document.documentElement,[mode,color]=v.split(',');
@@ -526,13 +599,13 @@ addEventListener('click',e=>{if(!e.target.closest('.bgwrap'))menu(false)});
 addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
 const pid=i=>'p-'+[...i].map(c=>c.charCodeAt(0).toString(16)).join('');
 const go=h=>{if(location.hash.slice(1)===h)route();else location.hash=h};
-$('all').onclick=()=>go('home');
-$('today').onclick=()=>go('today');
+$('all').onclick=()=>{leaderboardPage=1;go('home')};
+$('today').onclick=()=>{leaderboardPage=1;go('today')};
 const text={
 about:['About GetBoostly',['GetBoostly is a public leaderboard where ambitious people claim their place and get noticed.','Every member appears with their name and their Instagram ID and/or YouTube handle, so visitors can discover who they are and follow them on either platform. Rankings count only captured payments verified by the server; historical demo entries are excluded.','Here, “strongest” refers to leaderboard position only. It is not a test of real strength, and there are no prizes or returns.']],
 rules:['Rules',['Only people aged 18 or over, using their own Instagram ID or YouTube channel (at least one is required).','Rank is based on total payment. On equal amounts, whoever paid first ranks higher.','Entries with fake Instagram IDs or YouTube handles, offensive names or someone else’s identity will be removed.','There are no prizes, returns or investment benefits.']],
 terms:['Terms and Conditions',['By paying through Razorpay Checkout, you agree to the Rules. An entry is added only after the payment is captured and verified.','No position is permanent. Anyone can pay more and move above you.','All payments are final and non-refundable, except where a refund is required by applicable law or Razorpay requirements. Please confirm your entry and amount before paying.']],
-privacy:['Privacy Policy',['Your name, Instagram ID and/or YouTube handle, YouTube channel name and profile image, bio, category and amount are shown publicly.','YouTube channel names and profile images are retrieved from the YouTube Data API. Leaderboard entries and the visit count are stored in the shared GetBoostly database. A public leaderboard snapshot and YouTube profile details may also be stored in this browser to display them faster; clear this site’s browser data to remove the local copy.','To have an entry removed, see the Contact page.']],
+privacy:['Privacy Policy',['Your name, Instagram ID and/or YouTube handle, profile photo if uploaded, YouTube channel name and profile image, bio, category and amount are shown publicly.','Uploaded profile photos are resized and stored in the shared GetBoostly database. YouTube channel names and profile images are retrieved from the YouTube Data API. Leaderboard entries and the visit count are also stored in the shared database. A public leaderboard snapshot and displayed profile images may be cached in this browser to display them faster; clear this site’s browser data to remove the local copy.','To have an entry or uploaded profile photo removed, see the Contact page.']],
 contact:['Contact',['Email: jp243873@gmail.com','For reports or removal requests, include the Instagram ID or YouTube handle.']]};
 const faq=[['How do I move up?','Pay again. Successful, verified payments add to your total.'],['Can I get a refund?','Payments are final and non-refundable, except where a refund is required by applicable law or Razorpay requirements. Contact us if you have a payment issue.'],['Why are an Instagram ID or YouTube handle shown?','So people can recognise you. Add at least one of the two, or both, and visitors can find you on either platform.'],['Are payments real?','When live checkout is enabled, payments are processed through Razorpay. Only captured payments verified on the server count; historical demo entries are shown separately and are not payments.']];
 function route(){
@@ -545,7 +618,7 @@ function route(){
   const sum=a=>a.reduce((t,p)=>t+p.amt,0);
   if(text[h]){add(el('h1',text[h][0]),...text[h][1].map(t=>el('p',t)))}
   else if(h==='faq'){add(el('h1','FAQ'),...faq.map(([q,a])=>{const d=el('details');d.append(el('summary',q),el('p',a));return d}))}
-  else if(h==='categories'){const verified=groupVerifiedPayments(pays);add(el('h1','Categories'),...['Men','Women','Other'].map(c=>{const x=verified.filter(p=>p.cat===c),d=item(c,x.length+' verified members · '+rs(sum(x))),b=el('button','View');b.onclick=()=>{cat=c;go('home')};d.append(b);return d}))}
+  else if(h==='categories'){const verified=groupVerifiedPayments(pays);add(el('h1','Categories'),...['Men','Women','Other'].map(c=>{const x=verified.filter(p=>p.cat===c),d=item(c,x.length+' verified members · '+rs(sum(x))),b=el('button','View');b.onclick=()=>{cat=c;leaderboardPage=1;go('home')};d.append(b);return d}))}
   else if(h==='stats'){const verified=pays.filter(p=>p.verified===true);add(el('h1','Stats'),item('Visits',visits),item('Verified payments total',rs(sum(verified))),item('Verified payments count',verified.length),item('Verified members',groupVerifiedPayments(pays).length),item('Largest verified payment',rs(Math.max(0,...verified.map(p=>p.amt)))))}
   else if(h==='daily'){
     const days={};groupVerifiedPayments(pays).forEach(member=>member.payments.forEach(p=>{const d=new Date(p.t).toLocaleDateString('en-IN');((days[d]??={})[member.memberKey]??={name:member.name,amt:0}).amt+=p.amt}));
@@ -557,7 +630,8 @@ function route(){
       if(!demo.length){add(el('h1','Page not found'));return}
       const p=demo[demo.length-1];      add(el('h1',p.name),el('p','Demo profile — no verified payments.'),link(p));return;
     }
-    add(el('h1',member.name),link(member),item('Category',member.cat),item('Total paid',rs(member.amt)),...member.payments.sort((a,b)=>b.t-a.t).map(q=>item(new Date(q.t).toLocaleDateString('en-IN'),rs(q.amt))))}
+    const heading=el('div','','profile-heading');heading.append(memberAvatar(member),el('h1',member.name));
+    add(heading,link(member),item('Category',member.cat),item('Total paid',rs(member.amt)),...member.payments.sort((a,b)=>b.t-a.t).map(q=>item(new Date(q.t).toLocaleDateString('en-IN'),rs(q.amt))))}
   scrollTo(0,0);
 }
 addEventListener('hashchange',route);
@@ -568,6 +642,55 @@ $('close').onclick=()=>$('dlg').close();
 $('dlg').addEventListener('cancel',event=>{if($('submitClaim').disabled)event.preventDefault()});
 $('retry').onclick=()=>loadEntries();
 $('dlg').addEventListener('close',route);
+const maxProfilePhotoInputBytes=5*1024*1024;
+const maxProfilePhotoDataBytes=150*1024;
+async function prepareProfilePhoto(file){
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Choose a JPEG, PNG or WebP image.');
+  if(file.size>maxProfilePhotoInputBytes)throw new Error('Choose an image smaller than 5 MB.');
+  let bitmap;
+  if(typeof createImageBitmap==='function'){
+    bitmap=await createImageBitmap(file);
+  }else{
+    bitmap=await new Promise((resolve,reject)=>{
+      const url=URL.createObjectURL(file),image=new Image();
+      image.onload=()=>{URL.revokeObjectURL(url);resolve({width:image.naturalWidth,height:image.naturalHeight,source:image,close(){}})};
+      image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Could not read that image. Choose a different photo.'))};
+      image.src=url;
+    });
+  }
+  try{
+    const canvas=document.createElement('canvas'),context=canvas.getContext('2d');
+    if(!context||!bitmap.width||!bitmap.height)throw new Error('Could not process that image. Choose a different photo.');
+    let scale=Math.min(1,512/Math.max(bitmap.width,bitmap.height)),quality=.82,blob;
+    for(let attempt=0;attempt<12;attempt++){
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+      canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      context.drawImage(bitmap.source||bitmap,0,0,canvas.width,canvas.height);
+      blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+      if(!blob)throw new Error('Could not compress that image. Choose a different photo.');
+      if(blob.size<=maxProfilePhotoDataBytes)break;
+      if(quality>.5)quality-=.12;
+      else{scale*=.8;quality=.8}
+    }
+    if(!blob||blob.size>maxProfilePhotoDataBytes)throw new Error('That photo could not be compressed enough. Choose another image.');
+    return await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>typeof reader.result==='string'?resolve(reader.result):reject(new Error('Could not prepare that photo.'));
+      reader.onerror=()=>reject(new Error('Could not read that photo. Try again.'));
+      reader.readAsDataURL(blob);
+    });
+  }finally{
+    if(typeof bitmap.close==='function')bitmap.close();
+  }
+}
+$('profilePhoto').onchange=event=>{
+  const file=event.target.files[0],preview=$('photoPreview');
+  if(!file){preview.hidden=true;preview.removeAttribute('src');return}
+  const url=URL.createObjectURL(file);
+  preview.onload=()=>URL.revokeObjectURL(url);
+  preview.onerror=()=>URL.revokeObjectURL(url);
+  preview.src=url;preview.hidden=false;
+};
 $('f').onsubmit=async e=>{
   e.preventDefault();
   const name=$('name').value.trim(),insta=$('insta').value.trim().replace(/^@/,'').toLowerCase(),yt=$('yt').value.trim().replace(/^@/,'');
@@ -577,6 +700,11 @@ $('f').onsubmit=async e=>{
   const submit=$('submitClaim');
   $('saveError').hidden=true;submit.disabled=true;$('close').disabled=true;submit.textContent='Preparing checkout...';
   try{
+    const photoFile=$('profilePhoto').files[0];
+    if(photoFile){
+      submit.textContent='Preparing photo...';
+      entry.profilePhotoData=await prepareProfilePhoto(photoFile);
+    }
     await loadRazorpayCheckout();
     submit.textContent='Creating payment order...';
     const response=await fetch('/api/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({entry})});
@@ -595,7 +723,7 @@ $('f').onsubmit=async e=>{
           const result=await verification.json();
           if(!verification.ok)throw new Error(result.error||'Payment verification failed.');
           if(!result.entry||result.entry.verified!==true)throw new Error('The payment response was not verified.');
-          pays.push(result.entry);dataState='ready';cachePublicLeaderboard(pays,visits);render();loadYoutubeProfiles();e.target.reset();cat='All';go('home');
+          pays.push(result.entry);dataState='ready';cachePublicLeaderboard(pays,visits);leaderboardPage=1;render();loadYoutubeProfiles();e.target.reset();$('photoPreview').hidden=true;$('photoPreview').removeAttribute('src');cat='All';go('home');
           $('dataStatus').textContent='Payment verified. Your entry is now live.';
           $('dataStatus').hidden=false;
         }catch(error){

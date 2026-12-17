@@ -52,3 +52,20 @@ test("does not merge different users or unverified demo payments", () => {
   assert.equal(members.length, 2);
   assert.deepEqual(members.map(member => member.amt), [100, 500]);
 });
+
+test("keeps an uploaded photo when linked identities are merged", () => {
+  const members = groupVerifiedPayments([
+    payment({ insta: "first_user", yt: "", amt: 100, t: 1 }),
+    payment({ insta: "second_user", yt: "secondchannel", amt: 200, t: 2 }),
+    payment({
+      insta: "first_user",
+      yt: "secondchannel",
+      amt: 50,
+      t: 3,
+      profilePhotoUrl: "/api/profile-photo?platform=instagram&handle=first_user&v=1"
+    })
+  ]);
+
+  assert.equal(members.length, 1);
+  assert.equal(members[0].profilePhotoUrl, "/api/profile-photo?platform=instagram&handle=first_user&v=1");
+});

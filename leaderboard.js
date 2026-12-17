@@ -36,6 +36,7 @@
           member.payments.push(...duplicate.payments);
           member.insta = member.insta || duplicate.insta;
           member.yt = member.yt || duplicate.yt;
+          member.profilePhotoUrl = member.profilePhotoUrl || duplicate.profilePhotoUrl;
           member.t = Math.max(member.t, duplicate.t);
           groups.splice(groups.indexOf(duplicate), 1);
           for (const [handle, mapped] of byHandle) {
@@ -59,6 +60,7 @@
       member.payments.push(payment);
       member.insta = member.insta || insta;
       member.yt = member.yt || displayYt;
+      member.profilePhotoUrl = payment.profilePhotoUrl || member.profilePhotoUrl;
       member.t = Math.max(member.t, payment.t);
       for (const handle of handles) byHandle.set(handle, member);
     }

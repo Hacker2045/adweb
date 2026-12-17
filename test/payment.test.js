@@ -13,6 +13,14 @@ const {
 
 const secret = "test-secret";
 
+function jpegDataUri(width = 32, height = 32) {
+  const image = Buffer.alloc(21);
+  image.set([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08]);
+  image.writeUInt16BE(height, 7);
+  image.writeUInt16BE(width, 9);
+  return `data:image/jpeg;base64,${image.toString("base64")}`;
+}
+
 test("keeps live checkout disabled unless explicitly enabled", () => {
   const previous = process.env.PAYMENTS_ENABLED;
   delete process.env.PAYMENTS_ENABLED;
@@ -40,6 +48,27 @@ test("validates and normalizes a payment entry", () => {
     bio: "Hello",
     amt: 150
   });
+});
+
+test("accepts optional compressed profile photos and rejects invalid or oversized images", () => {
+  const entry = {
+    name: "Asha", insta: "asha", yt: "", cat: "Women", bio: "", amt: 150
+  };
+  const photo = jpegDataUri();
+
+  assert.equal(validateEntry({ ...entry, profilePhotoData: photo }).profilePhotoData, photo);
+  assert.throws(() => validateEntry({
+    ...entry,
+    profilePhotoData: "data:image/png;base64,AAAA"
+  }), /compressed JPEG/);
+  assert.throws(() => validateEntry({
+    ...entry,
+    profilePhotoData: jpegDataUri(513, 32)
+  }), /512 by 512/);
+  assert.throws(() => validateEntry({
+    ...entry,
+    profilePhotoData: `data:image/jpeg;base64,${"A".repeat(210 * 1024)}`
+  }), /compressed JPEG|150 KB/);
 });
 
 test("rejects amounts outside the supported rupee range", () => {
@@ -135,6 +164,65 @@ test("records a captured payment once and returns the same entry on retry", asyn
   assert.deepEqual(retry, first);
   assert.equal(storedEntries.length, 1);
   assert.equal(order.status, "paid");
+});
+
+test("stores an uploaded photo against both profile handles after capture", async () => {
+  const photo = jpegDataUri();
+  const order = {
+    _id: "order_photo123",
+    amountPaise: 15000,
+    currency: "INR",
+    status: "created",
+    profilePhotoPending: true,
+    entry: { name: "Asha", insta: "asha", yt: "AshaChannel", cat: "Women", bio: "", amt: 150 }
+  };
+  const payment = {
+    id: "pay_photo123",
+    order_id: order._id,
+    amount: order.amountPaise,
+    currency: "INR",
+    status: "captured",
+    captured: true
+  };
+  const storedEntries = [];
+  const storedPhotos = [];
+  const pendingPhoto = { _id: order._id, data: photo.split(",")[1] };
+  const collections = {
+    paymentOrders: {
+      async findOne() { return order; },
+      async updateOne(_filter, update) {
+        Object.assign(order, update.$set);
+        if (update.$unset) delete order.profilePhotoPending;
+      }
+    },
+    entries: {
+      async createIndex() {},
+      async findOne() { return storedEntries[0]; },
+      async insertOne(entry) { storedEntries.push(entry); }
+    },
+    pendingProfilePhotos: {
+      async findOne() { return pendingPhoto; },
+      async deleteOne() { return { deletedCount: 1 }; }
+    },
+    profilePhotos: {
+      async updateOne(filter, update) {
+        storedPhotos.push({ _id: filter._id, ...update.$set });
+      }
+    }
+  };
+  const database = { collection(name) { return collections[name]; } };
+
+  const entry = await recordCapturedPayment(database, order._id, payment);
+
+  assert.equal(entry.verified, true);
+  assert.equal("profilePhotoData" in entry, false);
+  assert.equal("profilePhotoData" in storedEntries[0], false);
+  assert.deepEqual(storedPhotos.map(record => record._id).sort(), [
+    "instagram:asha",
+    "youtube:ashachannel"
+  ]);
+  assert.equal(storedPhotos[0].data, photo.split(",")[1]);
+  assert.equal(order.profilePhotoPending, undefined);
 });
 
 test("exposes legacy entries as demo without leaking gateway identifiers", () => {
