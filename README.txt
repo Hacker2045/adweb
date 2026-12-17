@@ -6,8 +6,9 @@ Local development:
 - Run the Vercel development server: npx vercel dev
 - Use Node.js 22.
 - The site can be installed from supported mobile and desktop browsers as a
-  PWA. Offline mode caches only the app shell; live leaderboard data and
-  payments still require an internet connection.
+  PWA. Public leaderboard data and YouTube profile details are saved locally
+  for faster display; live updates and payments still require an internet
+  connection.
 - Set MONGODB_URI, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, and
   RAZORPAY_WEBHOOK_SECRET in a local .env.local file. MONGODB_DB is optional.
 - Set YOUTUBE_API_KEY to enable YouTube channel profile photos.
@@ -41,7 +42,7 @@ MongoDB Compass is a database client, not the database server. Use the same
 MongoDB Atlas connection string in Compass to inspect the shared database.
 The existing MongoDB database name remains "rankvia" to preserve current data.
 
-The open leaderboard checks for new entries every 15 seconds and pauses checks
+The open leaderboard checks for new entries every 5 seconds and pauses checks
 while its browser tab is hidden. Background refreshes do not increment visits.
 
 Razorpay creates each order on the server. A leaderboard entry is written only

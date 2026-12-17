@@ -18,7 +18,10 @@
 <meta property="og:description" content="Boost your profile, claim your place, and get discovered.">
 <meta name="theme-color" content="#211522">
 <meta name="claude:search" content="GetBoostly is a public social leaderboard. Razorpay checkout counts only captured, server-verified payments. Historical demo entries are shown separately and excluded from rankings and totals.">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{color-scheme:light;--bg:#fff7fa;--card:#fff;--ink:#261a29;--mute:#746677;--line:#eadde9;--acc:#c43f79;--tint:#fbe8f0;--on:#fff}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#130d16;--card:#201725;--ink:#fbf1fc;--mute:#b9aabc;--line:#3a2b3f;--acc:#ff80b4;--tint:#352137;--on:#1b111e}}
@@ -205,7 +208,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 <div class="row step"><button id="minus" aria-label="Decrease">−</button><input id="bid" type="number" min="10" max="1000000" aria-label="Amount in rupees"><button id="plus" aria-label="Increase">+</button></div>
 <div class="row" id="cats"></div>
 <p style="margin-top:14px"><button class="main" id="claim">Claim rank</button></p>
-<small>Amounts are in rupees. Checkout uses the Razorpay key mode configured for this site (Test or Live); confirm the mode before paying. Only captured, server-verified payments affect rankings. Historical demo entries are shown separately. The leaderboard updates automatically every 15 seconds.</small>
+<small>Amounts are in rupees. Checkout uses the Razorpay key mode configured for this site (Test or Live); confirm the mode before paying. Only captured, server-verified payments affect rankings. Historical demo entries are shown separately. Live updates appear within 5 seconds.</small>
 </div>
 <div class="cols"><section>
 <h2 id="title">All-time ranking</h2>
@@ -244,16 +247,103 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 <button type="button" id="close">Cancel</button>
 </form></dialog>
 <script src="/leaderboard.js"></script>
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
 const $=id=>document.getElementById(id);
+let razorpayCheckoutPromise;
+function loadRazorpayCheckout(){
+  if(typeof window.Razorpay==='function')return Promise.resolve();
+  if(!razorpayCheckoutPromise){
+    razorpayCheckoutPromise=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='https://checkout.razorpay.com/v1/checkout.js';
+      script.async=true;
+      script.onload=()=>typeof window.Razorpay==='function'?resolve():reject(new Error('Razorpay Checkout could not load. Please try again.'));
+      script.onerror=()=>reject(new Error('Razorpay Checkout could not load. Check your internet connection and try again.'));
+      document.head.append(script);
+    }).catch(error=>{
+      razorpayCheckoutPromise=null;
+      throw error;
+    });
+  }
+  return razorpayCheckoutPromise;
+}
 const key=p=>p.insta||('yt:'+(p.yt||'').toLowerCase());
 const groupVerifiedPayments=window.getboostlyLeaderboard.groupVerifiedPayments;
-const youtubeProfiles=new Map();
 const rs=n=>'₹'+n.toLocaleString('en-IN');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let pays=[],visits=0,dataState='loading',entriesLoading=false;
+const publicLeaderboardCacheKey='getboostly-public-leaderboard-v1';
+function isPublicEntry(entry){
+  const optionalText=value=>value==null||typeof value==='string';
+  return entry&&typeof entry==='object'&&!Array.isArray(entry)&&typeof entry.name==='string'&&
+    optionalText(entry.insta)&&optionalText(entry.yt)&&typeof entry.cat==='string'&&
+    Number.isFinite(entry.amt)&&Number.isFinite(entry.t)&&optionalText(entry.bio)&&
+    typeof entry.verified==='boolean'&&typeof entry.demo==='boolean';
+}
+function readPublicLeaderboardCache(){
+  try{
+    const raw=localStorage.getItem(publicLeaderboardCacheKey);
+    if(!raw)return null;
+    const cached=JSON.parse(raw);
+    if(!cached||!Array.isArray(cached.entries)||!Number.isSafeInteger(cached.visits)||cached.visits<0||
+      !cached.entries.every(isPublicEntry)){
+      console.warn('Ignoring an invalid saved public leaderboard.');
+      return null;
+    }
+    return cached;
+  }catch(error){
+    console.warn('Unable to read the saved public leaderboard:',error);
+    return null;
+  }
+}
+function cachePublicLeaderboard(entries,visitCount){
+  try{
+    localStorage.setItem(publicLeaderboardCacheKey,JSON.stringify({entries,visits:visitCount}));
+  }catch(error){
+    console.warn('Unable to cache the public leaderboard:',error);
+  }finally{
+    cachedLeaderboardState={entries,visits:visitCount};
+  }
+}
+const cachedLeaderboard=readPublicLeaderboardCache();
+let cachedLeaderboardState=cachedLeaderboard;
+const youtubeProfileCacheKey='getboostly-youtube-profiles-v1';
+const youtubeProfileTtl=24*60*60*1000;
+const youtubeProfileRetryTtl=5*60*1000;
+const youtubeProfiles=new Map();
+const youtubeProfileCheckedAt=new Map();
+const youtubeProfilesLoading=new Set();
+const storedYoutubeProfiles=load(youtubeProfileCacheKey,{});
+const youtubeProfileCache=storedYoutubeProfiles&&typeof storedYoutubeProfiles==='object'&&!Array.isArray(storedYoutubeProfiles)
+  ?Object.assign(Object.create(null),storedYoutubeProfiles):Object.create(null);
+function validYoutubeProfile(profile){
+  if(!profile||typeof profile.title!=='string'||typeof profile.avatarUrl!=='string')return false;
+  try{
+    const avatar=new URL(profile.avatarUrl);
+    return avatar.protocol==='https:'&&(avatar.hostname==='yt3.googleusercontent.com'||avatar.hostname==='yt3.ggpht.com');
+  }catch{return false}
+}
+const profileCacheTimestamp=record=>record&&Number.isFinite(record.checkedAt)?record.checkedAt:0;
+function cacheYoutubeProfile(profileKey,profile,checkedAt){
+  youtubeProfileCache[profileKey]={profile,checkedAt};
+  const oldestRecords=Object.entries(youtubeProfileCache)
+    .sort((a,b)=>profileCacheTimestamp(b[1])-profileCacheTimestamp(a[1]))
+    .slice(100);
+  for(const [oldKey] of oldestRecords)delete youtubeProfileCache[oldKey];
+  try{
+    localStorage.setItem(youtubeProfileCacheKey,JSON.stringify(youtubeProfileCache));
+  }catch(error){
+    console.warn('Unable to cache YouTube profile details:',error);
+  }
+}
+for(const [profileKey,record] of Object.entries(youtubeProfileCache)){
+  if(record&&validYoutubeProfile(record.profile)&&Number.isFinite(record.checkedAt)&&Date.now()-record.checkedAt<30*24*60*60*1000){
+    youtubeProfiles.set(profileKey,record.profile);
+    youtubeProfileCheckedAt.set(profileKey,record.checkedAt);
+  }
+}
+let pays=cachedLeaderboard?cachedLeaderboard.entries:[],visits=cachedLeaderboard?cachedLeaderboard.visits:0;
+let dataState=cachedLeaderboard?'ready':'loading',entriesLoading=false;
 let today=false,cat='All';
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text??'';if(cls)e.className=cls;return e}
 const clicks=load('ws-clicks',{});
@@ -261,22 +351,36 @@ const ago=t=>{const h=Math.floor((Date.now()-t)/36e5);return h<1?'just now':h<24
 const youtubeHandle=id=>id.trim().replace(/^@/,'');
 const youtubeProfileKey=id=>youtubeHandle(id).toLowerCase();
 async function loadYoutubeProfiles(){
+  const now=Date.now();
   const handles=[...new Set(pays.map(p=>p.yt).filter(Boolean).map(youtubeHandle))]
-    .filter(handle=>!youtubeProfiles.has(youtubeProfileKey(handle)));
+    .filter(handle=>{
+      const profileKey=youtubeProfileKey(handle);
+      const checkedAt=youtubeProfileCheckedAt.get(profileKey)||0;
+      const ttl=youtubeProfiles.get(profileKey)?youtubeProfileTtl:youtubeProfileRetryTtl;
+      return !youtubeProfilesLoading.has(profileKey)&&(!youtubeProfiles.has(profileKey)||now-checkedAt>=ttl);
+    });
   if(!handles.length)return;
   let next=0;
   const worker=async()=>{
     while(next<handles.length){
       const handle=handles[next++];
+      const profileKey=youtubeProfileKey(handle);
+      youtubeProfilesLoading.add(profileKey);
       try{
         const response=await fetch('/api/youtube-profile?handle='+encodeURIComponent(handle),{headers:{Accept:'application/json'}});
         const data=await response.json();
         if(!response.ok)throw new Error(data.error||'Unable to load the YouTube profile.');
-        if(!data||!data.profile||typeof data.profile.title!=='string'||typeof data.profile.avatarUrl!=='string')throw new Error('Invalid YouTube profile response.');
-        youtubeProfiles.set(youtubeProfileKey(handle),data.profile);
+        if(!data||!validYoutubeProfile(data.profile))throw new Error('Invalid YouTube profile response.');
+        const checkedAt=Date.now();
+        youtubeProfiles.set(profileKey,data.profile);
+        youtubeProfileCheckedAt.set(profileKey,checkedAt);
+        cacheYoutubeProfile(profileKey,data.profile,checkedAt);
       }catch(error){
         console.error('Unable to load the YouTube profile:',error);
-        youtubeProfiles.set(youtubeProfileKey(handle),null);
+        if(!youtubeProfiles.has(profileKey))youtubeProfiles.set(profileKey,null);
+        youtubeProfileCheckedAt.set(profileKey,Date.now());
+      }finally{
+        youtubeProfilesLoading.delete(profileKey);
       }
     }
   };
@@ -350,11 +454,15 @@ async function loadEntries(background=false){
   entriesLoading=true;
   const wasReady=dataState==='ready';
   if(!background){
-    dataState='loading';
-    $('dataStatus').textContent='Loading shared leaderboard...';
+    if(!wasReady){
+      dataState='loading';
+      $('dataStatus').textContent='Loading shared leaderboard...';
+      route();
+    }else{
+      $('dataStatus').textContent='Showing saved leaderboard while checking for updates...';
+    }
     $('dataStatus').hidden=false;
     $('retry').hidden=true;
-    route();
   }
   try{
     const response=await fetch('/api/entries'+(background?'?refresh=1':''),{headers:{Accept:'application/json'}});
@@ -362,20 +470,26 @@ async function loadEntries(background=false){
     if(!response.ok)throw new Error(data.error||'Unable to load shared data.');
     if(!data||!Array.isArray(data.entries)||!Number.isSafeInteger(data.visits))throw new Error('Invalid database response.');
     const entriesChanged=JSON.stringify(data.entries)!==JSON.stringify(pays);
+    const visitCountChanged=data.visits!==visits;
     pays=data.entries;visits=data.visits;dataState='ready';
+    if(entriesChanged||visitCountChanged||!cachedLeaderboardState)cachePublicLeaderboard(pays,visits);
     $('dataStatus').hidden=true;
     $('retry').hidden=true;
     if(entriesChanged||!wasReady){
       if(!$('dlg').open)route();
-      loadYoutubeProfiles();
     }else{
       $('visits').textContent=visits;
     }
+    loadYoutubeProfiles();
   }catch(error){
     console.error('Unable to load the shared leaderboard:',error);
     if(!background){
-      dataState='error';
-      $('dataStatus').textContent='Shared leaderboard could not be loaded. Please try again.';
+      if(wasReady){
+        $('dataStatus').textContent='Live updates are unavailable. Showing the saved leaderboard; please retry.';
+      }else{
+        dataState='error';
+        $('dataStatus').textContent='Shared leaderboard could not be loaded. Please try again.';
+      }
     }else{
       $('dataStatus').textContent='Live updates are temporarily unavailable. Reconnecting...';
     }
@@ -417,7 +531,7 @@ const text={
 about:['About GetBoostly',['GetBoostly is a public leaderboard where ambitious people claim their place and get noticed.','Every member appears with their name and their Instagram ID and/or YouTube handle, so visitors can discover who they are and follow them on either platform. Rankings count only captured payments verified by the server; historical demo entries are excluded.','Here, “strongest” refers to leaderboard position only. It is not a test of real strength, and there are no prizes or returns.']],
 rules:['Rules',['Only people aged 18 or over, using their own Instagram ID or YouTube channel (at least one is required).','Rank is based on total payment. On equal amounts, whoever paid first ranks higher.','Entries with fake Instagram IDs or YouTube handles, offensive names or someone else’s identity will be removed.','There are no prizes, returns or investment benefits.']],
 terms:['Terms and Conditions',['By paying through Razorpay Checkout, you agree to the Rules. An entry is added only after the payment is captured and verified.','No position is permanent. Anyone can pay more and move above you.','All payments are final and non-refundable, except where a refund is required by applicable law or Razorpay requirements. Please confirm your entry and amount before paying.']],
-privacy:['Privacy Policy',['Your name, Instagram ID and/or YouTube handle, YouTube channel name and profile image, bio, category and amount are shown publicly.','YouTube channel names and profile images are retrieved from the YouTube Data API. Leaderboard entries and the visit count are stored in the shared GetBoostly database.','To have an entry removed, see the Contact page.']],
+privacy:['Privacy Policy',['Your name, Instagram ID and/or YouTube handle, YouTube channel name and profile image, bio, category and amount are shown publicly.','YouTube channel names and profile images are retrieved from the YouTube Data API. Leaderboard entries and the visit count are stored in the shared GetBoostly database. A public leaderboard snapshot and YouTube profile details may also be stored in this browser to display them faster; clear this site’s browser data to remove the local copy.','To have an entry removed, see the Contact page.']],
 contact:['Contact',['Email: jp243873@gmail.com','For reports or removal requests, include the Instagram ID or YouTube handle.']]};
 const faq=[['How do I move up?','Pay again. Successful, verified payments add to your total.'],['Can I get a refund?','Payments are final and non-refundable, except where a refund is required by applicable law or Razorpay requirements. Contact us if you have a payment issue.'],['Why are an Instagram ID or YouTube handle shown?','So people can recognise you. Add at least one of the two, or both, and visitors can find you on either platform.'],['Are payments real?','When live checkout is enabled, payments are processed through Razorpay. Only captured payments verified on the server count; historical demo entries are shown separately and are not payments.']];
 function route(){
@@ -450,6 +564,7 @@ $('minus').onclick=()=>setBid(+$('bid').value-100);
 $('plus').onclick=()=>setBid(+$('bid').value+100);
 $('claim').onclick=open_;
 $('close').onclick=()=>$('dlg').close();
+$('dlg').addEventListener('cancel',event=>{if($('submitClaim').disabled)event.preventDefault()});
 $('retry').onclick=()=>loadEntries();
 $('dlg').addEventListener('close',route);
 $('f').onsubmit=async e=>{
@@ -459,9 +574,10 @@ $('f').onsubmit=async e=>{
   if(!name||!(insta||yt))return;
   const entry={name,insta,cat:$('cat').value,bio:$('bio').value.trim(),yt,amt:+$('bid').value};
   const submit=$('submitClaim');
-  $('saveError').hidden=true;submit.disabled=true;submit.textContent='Saving...';
+  $('saveError').hidden=true;submit.disabled=true;$('close').disabled=true;submit.textContent='Preparing checkout...';
   try{
-    if(typeof window.Razorpay!=='function')throw new Error('Razorpay Checkout could not load. Please refresh and try again.');
+    await loadRazorpayCheckout();
+    submit.textContent='Creating payment order...';
     const response=await fetch('/api/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({entry})});
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||'Unable to start checkout.');
@@ -478,7 +594,7 @@ $('f').onsubmit=async e=>{
           const result=await verification.json();
           if(!verification.ok)throw new Error(result.error||'Payment verification failed.');
           if(!result.entry||result.entry.verified!==true)throw new Error('The payment response was not verified.');
-          pays.push(result.entry);dataState='ready';render();loadYoutubeProfiles();e.target.reset();cat='All';go('home');
+          pays.push(result.entry);dataState='ready';cachePublicLeaderboard(pays,visits);render();loadYoutubeProfiles();e.target.reset();cat='All';go('home');
           $('dataStatus').textContent='Payment verified. Your entry is now live.';
           $('dataStatus').hidden=false;
         }catch(error){
@@ -506,12 +622,12 @@ $('f').onsubmit=async e=>{
     $('saveError').textContent=error.message||'Could not start checkout. Please try again.';
     $('saveError').hidden=false;
   }finally{
-    submit.disabled=false;submit.textContent='Pay with Razorpay';
+    submit.disabled=false;$('close').disabled=false;submit.textContent='Pay with Razorpay';
   }
 };
 route();
 loadEntries();
-setInterval(()=>{if(!document.hidden&&!$('dlg').open)loadEntries(true)},15000);
+setInterval(()=>{if(!document.hidden&&!$('dlg').open)loadEntries(true)},5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('dlg').open)loadEntries(true)});
 let installPrompt=null;
 const installButton=$('installApp');
