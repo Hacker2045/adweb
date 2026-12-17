@@ -42,8 +42,8 @@ aside .item{display:block;font-size:.85rem}
 .profile-heading h1{margin:0!important}
 .profile-photo-preview{width:72px;height:72px;border-radius:18px;object-fit:cover}
 .social-input-wrap{position:relative}
-.social-input-wrap input{padding-right:56px!important}
-.instagram-upload{position:absolute;right:6px;top:50%;display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:8px;transform:translateY(-50%);border:0;border-radius:13px;background:linear-gradient(135deg,#feda75,#d62976 58%,#4f5bd5);color:#fff;box-shadow:0 3px 10px #d6297633}
+.social-input-wrap input{padding-right:132px!important}
+.instagram-upload{position:absolute;right:6px;top:50%;display:flex;align-items:center;justify-content:center;gap:6px;width:116px;height:40px;min-height:40px;padding:7px 10px;transform:translateY(-50%);border:0;border-radius:12px;background:linear-gradient(135deg,#feda75,#d62976 58%,#4f5bd5);color:#fff;box-shadow:0 3px 10px #d6297633;font-size:.78rem;font-weight:700;white-space:nowrap}
 .instagram-upload:hover:not(:disabled){transform:translateY(calc(-50% - 1px))}
 .instagram-upload:disabled{cursor:not-allowed;opacity:.42;box-shadow:none}
 #list .item{transition:border-color .15s}#list .item:hover{border-color:var(--acc)}
@@ -254,8 +254,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 <input id="name" maxlength="30" placeholder="Your name" aria-label="Name" required>
 <div class="social-input-wrap">
 <input id="insta" maxlength="30" pattern="@?[A-Za-z0-9._]{1,30}" placeholder="Instagram ID" aria-label="Instagram ID">
-<button id="uploadInstaPhoto" class="instagram-upload" type="button" aria-label="Upload Instagram profile photo" aria-describedby="photoHelp" title="Enter an Instagram ID to add its profile photo" disabled>
-<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor" stroke="none"/></svg>
+<button id="uploadInstaPhoto" class="instagram-upload" type="button" aria-label="Add Instagram profile photo" aria-describedby="photoHelp" title="Enter an Instagram ID to add its profile photo" disabled>
+<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11.5" r="1.5"/><path d="m4 18 5-5 3.5 3.5 2.5-2.5 5 5M12 3v8m-3-3 3-3 3 3"/></svg>
+<span>Add photo</span>
 </button>
 </div>
 <input id="yt" maxlength="31" pattern="@?[A-Za-z0-9._\-]{3,30}" placeholder="YouTube handle" aria-label="YouTube handle">
