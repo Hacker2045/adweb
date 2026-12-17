@@ -193,7 +193,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 <div class="row step"><button id="minus" aria-label="Decrease">−</button><input id="bid" type="number" min="10" max="1000000" aria-label="Amount in rupees"><button id="plus" aria-label="Increase">+</button></div>
 <div class="row" id="cats"></div>
 <p style="margin-top:14px"><button class="main" id="claim">Claim rank</button></p>
-<small>Amounts are in rupees. Checkout uses the Razorpay key mode configured for this site (Test or Live); confirm the mode before paying. Only captured, server-verified payments affect rankings. Historical demo entries are shown separately.</small>
+<small>Amounts are in rupees. Checkout uses the Razorpay key mode configured for this site (Test or Live); confirm the mode before paying. Only captured, server-verified payments affect rankings. Historical demo entries are shown separately. The leaderboard updates automatically every 15 seconds.</small>
 </div>
 <div class="cols"><section>
 <h2 id="title">All-time ranking</h2>
@@ -241,7 +241,7 @@ const youtubeProfiles=new Map();
 const rs=n=>'₹'+n.toLocaleString('en-IN');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let pays=[],visits=0,dataState='loading';
+let pays=[],visits=0,dataState='loading',entriesLoading=false;
 let today=false,cat='All';
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text??'';if(cls)e.className=cls;return e}
 const clicks=load('ws-clicks',{});
@@ -269,7 +269,7 @@ async function loadYoutubeProfiles(){
     }
   };
   await Promise.all(Array.from({length:Math.min(3,handles.length)},worker));
-  route();
+  if(!$('dlg').open)route();
 }
 function ranked(){
   const start=new Date().setHours(0,0,0,0);
@@ -333,27 +333,45 @@ function render(){
   $('total').textContent=rs(verified.reduce((a,p)=>a+p.amt,0));
   $('count').textContent=groupVerifiedPayments(pays).length;
 }
-async function loadEntries(){
-  dataState='loading';
-  $('dataStatus').textContent='Loading shared leaderboard...';
-  $('dataStatus').hidden=false;
-  $('retry').hidden=true;
-  route();
+async function loadEntries(background=false){
+  if(entriesLoading)return;
+  entriesLoading=true;
+  const wasReady=dataState==='ready';
+  if(!background){
+    dataState='loading';
+    $('dataStatus').textContent='Loading shared leaderboard...';
+    $('dataStatus').hidden=false;
+    $('retry').hidden=true;
+    route();
+  }
   try{
-    const response=await fetch('/api/entries',{headers:{Accept:'application/json'}});
+    const response=await fetch('/api/entries'+(background?'?refresh=1':''),{headers:{Accept:'application/json'}});
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||'Unable to load shared data.');
     if(!data||!Array.isArray(data.entries)||!Number.isSafeInteger(data.visits))throw new Error('Invalid database response.');
+    const entriesChanged=JSON.stringify(data.entries)!==JSON.stringify(pays);
     pays=data.entries;visits=data.visits;dataState='ready';
     $('dataStatus').hidden=true;
-    loadYoutubeProfiles();
+    $('retry').hidden=true;
+    if(entriesChanged||!wasReady){
+      if(!$('dlg').open)route();
+      loadYoutubeProfiles();
+    }else{
+      $('visits').textContent=visits;
+    }
   }catch(error){
     console.error('Unable to load the shared leaderboard:',error);
-    dataState='error';
-    $('dataStatus').textContent='Shared leaderboard could not be loaded. Please try again.';
+    if(!background){
+      dataState='error';
+      $('dataStatus').textContent='Shared leaderboard could not be loaded. Please try again.';
+    }else{
+      $('dataStatus').textContent='Live updates are temporarily unavailable. Reconnecting...';
+    }
+    $('dataStatus').hidden=false;
     $('retry').hidden=false;
+  }finally{
+    entriesLoading=false;
   }
-  route();
 }
 function find(){
   const q=$('q').value.trim().toLowerCase();let n=0;
@@ -420,7 +438,8 @@ $('minus').onclick=()=>setBid(+$('bid').value-100);
 $('plus').onclick=()=>setBid(+$('bid').value+100);
 $('claim').onclick=open_;
 $('close').onclick=()=>$('dlg').close();
-$('retry').onclick=loadEntries;
+$('retry').onclick=()=>loadEntries();
+$('dlg').addEventListener('close',route);
 $('f').onsubmit=async e=>{
   e.preventDefault();
   const name=$('name').value.trim(),insta=$('insta').value.trim().replace(/^@/,'').toLowerCase(),yt=$('yt').value.trim().replace(/^@/,'');
@@ -480,6 +499,8 @@ $('f').onsubmit=async e=>{
 };
 route();
 loadEntries();
+setInterval(()=>{if(!document.hidden&&!$('dlg').open)loadEntries(true)},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('dlg').open)loadEntries(true)});
 </script>
 </body>
 </html>

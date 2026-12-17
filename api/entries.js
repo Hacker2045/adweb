@@ -34,7 +34,11 @@ module.exports = async function handler(req, res) {
     const entries = database.collection("entries");
     await ensureSampleEntries(entries);
     const stats = database.collection("stats");
-    await stats.updateOne({ _id: "visits" }, { $inc: { count: 1 } }, { upsert: true });
+    if (req.query?.refresh === "1") {
+      await stats.updateOne({ _id: "visits" }, { $setOnInsert: { count: 0 } }, { upsert: true });
+    } else {
+      await stats.updateOne({ _id: "visits" }, { $inc: { count: 1 } }, { upsert: true });
+    }
     const [items, visitCount] = await Promise.all([
       entries.find({}, {
         projection: {

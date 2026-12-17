@@ -33,6 +33,9 @@ Vercel deployment:
 MongoDB Compass is a database client, not the database server. Use the same
 MongoDB Atlas connection string in Compass to inspect the shared database.
 
+The open leaderboard checks for new entries every 15 seconds and pauses checks
+while its browser tab is hidden. Background refreshes do not increment visits.
+
 Razorpay creates each order on the server. A leaderboard entry is written only
 after the payment signature and provider payment status are verified, and the
 payment is captured. The payment.captured webhook also records completed
