@@ -7,6 +7,7 @@ Local development:
 - Use Node.js 22.
 - Set MONGODB_URI, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, and
   RAZORPAY_WEBHOOK_SECRET in a local .env.local file. MONGODB_DB is optional.
+- Set YOUTUBE_API_KEY to enable YouTube channel profile photos.
 - Use Razorpay test-mode keys for development. Never put keys in source control
   or share them in chat.
 
@@ -16,6 +17,10 @@ Vercel deployment:
 - Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET using keys from the same
   Razorpay mode (test or live).
 - Add RAZORPAY_WEBHOOK_SECRET from the Razorpay webhook configuration.
+- To show YouTube channel photos, create a Google Cloud project, enable
+  YouTube Data API v3, create an API key restricted to that API, and add it as
+  the Vercel Production environment variable YOUTUBE_API_KEY. The key stays
+  server-side and must not be added to the website or shared in chat.
 - Keep PAYMENTS_ENABLED unset or set to "false" until test payments pass and
   the no-refund terms and legal pages are reviewed. Set it to "true" only when
   you intentionally enable the matching Razorpay mode.
@@ -41,6 +46,8 @@ database and displayed separately.
 
 Verified payments that share an Instagram ID or YouTube handle are grouped
 under the earliest profile, and their amounts are added together for ranking.
+YouTube channel photos and channel names are loaded through the YouTube Data
+API and cached in MongoDB for 24 hours.
 
 Before accepting live payments, test the full flow with Razorpay test keys,
 publish and review the no-refund policy, and have the Terms and Privacy pages

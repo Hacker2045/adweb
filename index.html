@@ -61,6 +61,8 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding-top:16px;display
 .socs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .soc{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;font-size:.82rem;text-decoration:none;color:var(--ink)}
 .soc.insta svg{color:#c2367a}.soc.yt svg{color:#d32f2f}
+.yt-avatar{width:26px;height:26px;flex:none;border-radius:50%;object-fit:cover}
+.yt-profile-error{color:var(--mute);font-size:.68rem}
 a.soc:hover{border-color:var(--acc)}
 .bg{width:38px;height:38px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--mute);transition:color .15s,border-color .15s}
 .bg:hover{color:var(--acc);border-color:var(--acc)}
@@ -235,6 +237,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 const $=id=>document.getElementById(id);
 const key=p=>p.insta||('yt:'+(p.yt||'').toLowerCase());
 const groupVerifiedPayments=window.rankviaLeaderboard.groupVerifiedPayments;
+const youtubeProfiles=new Map();
 const rs=n=>'₹'+n.toLocaleString('en-IN');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -243,6 +246,31 @@ let today=false,cat='All';
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text??'';if(cls)e.className=cls;return e}
 const clicks=load('ws-clicks',{});
 const ago=t=>{const h=Math.floor((Date.now()-t)/36e5);return h<1?'just now':h<24?h+'h ago':Math.floor(h/24)+'d ago'};
+const youtubeHandle=id=>id.trim().replace(/^@/,'');
+const youtubeProfileKey=id=>youtubeHandle(id).toLowerCase();
+async function loadYoutubeProfiles(){
+  const handles=[...new Set(pays.map(p=>p.yt).filter(Boolean).map(youtubeHandle))]
+    .filter(handle=>!youtubeProfiles.has(youtubeProfileKey(handle)));
+  if(!handles.length)return;
+  let next=0;
+  const worker=async()=>{
+    while(next<handles.length){
+      const handle=handles[next++];
+      try{
+        const response=await fetch('/api/youtube-profile?handle='+encodeURIComponent(handle),{headers:{Accept:'application/json'}});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.error||'Unable to load the YouTube profile.');
+        if(!data||!data.profile||typeof data.profile.title!=='string'||typeof data.profile.avatarUrl!=='string')throw new Error('Invalid YouTube profile response.');
+        youtubeProfiles.set(youtubeProfileKey(handle),data.profile);
+      }catch(error){
+        console.error('Unable to load the YouTube profile:',error);
+        youtubeProfiles.set(youtubeProfileKey(handle),null);
+      }
+    }
+  };
+  await Promise.all(Array.from({length:Math.min(3,handles.length)},worker));
+  route();
+}
 function ranked(){
   const start=new Date().setHours(0,0,0,0);
   return groupVerifiedPayments(pays).map(member=>{
@@ -254,10 +282,20 @@ const icons={
   insta:'<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7l1.500-3h5L16 7"/><circle cx="12" cy="13.500" r="3.500"/>',
   yt:'<circle cx="12" cy="12" r="9"/><path d="M10 8.500l6 3.500-6 3.500z"/>'};
 function social(type,id,label,url){
-  const a=el(id.startsWith('sample_')?'span':'a','','soc '+type);
-  if(a.tagName==='A'){a.href=url+encodeURIComponent(id);a.target='_blank';a.rel='noopener noreferrer'}
+  const socialId=type==='yt'?youtubeHandle(id):id;
+  const profile=type==='yt'?youtubeProfiles.get(youtubeProfileKey(socialId)):null;
+  const profileChecked=type==='yt'&&youtubeProfiles.has(youtubeProfileKey(socialId));
+  const a=el(socialId.startsWith('sample_')?'span':'a','','soc '+type);
+  if(a.tagName==='A'){a.href=url+encodeURIComponent(socialId);a.target='_blank';a.rel='noopener noreferrer'}
+  if(profile){
+    const avatar=el('img');avatar.className='yt-avatar';avatar.src=profile.avatarUrl;avatar.alt=profile.title+' profile photo';avatar.loading='lazy';avatar.referrerPolicy='no-referrer';avatar.onerror=()=>{youtubeProfiles.set(youtubeProfileKey(socialId),null);route()};
+    a.append(avatar,el('span',profile.title+' · @'+socialId));
+    return a;
+  }
   a.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">'+icons[type]+'</svg>';
-  a.append(el('span',label));return a}
+  a.append(el('span',label));
+  if(profileChecked)a.append(el('small','Profile photo unavailable','yt-profile-error'));
+  return a}
 function link(p){
   const w=el('div','','socs');
   if(p.insta)w.append(social('insta',p.insta,'Instagram: @'+p.insta,'https://instagram.com/'));
@@ -308,6 +346,7 @@ async function loadEntries(){
     if(!data||!Array.isArray(data.entries)||!Number.isSafeInteger(data.visits))throw new Error('Invalid database response.');
     pays=data.entries;visits=data.visits;dataState='ready';
     $('dataStatus').hidden=true;
+    loadYoutubeProfiles();
   }catch(error){
     console.error('Unable to load the shared leaderboard:',error);
     dataState='error';
@@ -348,7 +387,7 @@ const text={
 about:['About Rankvia',['Rankvia is a public leaderboard where ambitious people claim their place and get noticed.','Every member appears with their name and their Instagram ID and/or YouTube handle, so visitors can discover who they are and follow them on either platform. Rankings count only captured payments verified by the server; historical demo entries are excluded.','Here, “strongest” refers to leaderboard position only. It is not a test of real strength, and there are no prizes or returns.']],
 rules:['Rules',['Only people aged 18 or over, using their own Instagram ID or YouTube channel (at least one is required).','Rank is based on total payment. On equal amounts, whoever paid first ranks higher.','Entries with fake Instagram IDs or YouTube handles, offensive names or someone else’s identity will be removed.','There are no prizes, returns or investment benefits.']],
 terms:['Terms and Conditions',['By paying through Razorpay Checkout, you agree to the Rules. An entry is added only after the payment is captured and verified.','No position is permanent. Anyone can pay more and move above you.','All payments are final and non-refundable, except where a refund is required by applicable law or Razorpay requirements. Please confirm your entry and amount before paying.']],
-privacy:['Privacy Policy',['Your name, Instagram ID and/or YouTube handle, bio, category and amount are shown publicly.','Leaderboard entries and the visit count are stored in the shared Rankvia database.','To have an entry removed, see the Contact page.']],
+privacy:['Privacy Policy',['Your name, Instagram ID and/or YouTube handle, YouTube channel name and profile image, bio, category and amount are shown publicly.','YouTube channel names and profile images are retrieved from the YouTube Data API. Leaderboard entries and the visit count are stored in the shared Rankvia database.','To have an entry removed, see the Contact page.']],
 contact:['Contact',['Email: jp243873@gmail.com','For reports or removal requests, include the Instagram ID or YouTube handle.']]};
 const faq=[['How do I move up?','Pay again. Successful, verified payments add to your total.'],['Can I get a refund?','Payments are final and non-refundable, except where a refund is required by applicable law or Razorpay requirements. Contact us if you have a payment issue.'],['Why are an Instagram ID or YouTube handle shown?','So people can recognise you. Add at least one of the two, or both, and visitors can find you on either platform.'],['Are payments real?','When live checkout is enabled, payments are processed through Razorpay. Only captured payments verified on the server count; historical demo entries are shown separately and are not payments.']];
 function route(){
@@ -408,7 +447,7 @@ $('f').onsubmit=async e=>{
           const result=await verification.json();
           if(!verification.ok)throw new Error(result.error||'Payment verification failed.');
           if(!result.entry||result.entry.verified!==true)throw new Error('The payment response was not verified.');
-          pays.push(result.entry);dataState='ready';render();e.target.reset();cat='All';go('home');
+          pays.push(result.entry);dataState='ready';render();loadYoutubeProfiles();e.target.reset();cat='All';go('home');
           $('dataStatus').textContent='Payment verified. Your entry is now live.';
           $('dataStatus').hidden=false;
         }catch(error){
