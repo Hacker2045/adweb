@@ -17,8 +17,8 @@ Vercel deployment:
   Razorpay mode (test or live).
 - Add RAZORPAY_WEBHOOK_SECRET from the Razorpay webhook configuration.
 - Keep PAYMENTS_ENABLED unset or set to "false" until test payments pass and
-  the refund policy and legal pages are ready. Set it to "true" only when you
-  intentionally enable the matching Razorpay mode.
+  the no-refund terms and legal pages are reviewed. Set it to "true" only when
+  you intentionally enable the matching Razorpay mode.
 - Configure the Razorpay webhook URL as
   https://rankvia-demo-20261216.vercel.app/api/razorpay-webhook and enable the
   payment.captured event. Use the webhook secret for the same Razorpay mode.
@@ -40,6 +40,6 @@ excluded from ranks, totals, categories, and activity. They are retained in the
 database and displayed separately.
 
 Before accepting live payments, test the full flow with Razorpay test keys,
-publish and review the refund policy, and have the Terms and Privacy pages
+publish and review the no-refund policy, and have the Terms and Privacy pages
 reviewed. Razorpay Checkout displays the payment methods enabled for the
 merchant account.
