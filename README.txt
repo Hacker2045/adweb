@@ -39,6 +39,9 @@ Existing records without a verified Razorpay payment are labeled DEMO and are
 excluded from ranks, totals, categories, and activity. They are retained in the
 database and displayed separately.
 
+Verified payments that share an Instagram ID or YouTube handle are grouped
+under the earliest profile, and their amounts are added together for ranking.
+
 Before accepting live payments, test the full flow with Razorpay test keys,
 publish and review the no-refund policy, and have the Terms and Privacy pages
 reviewed. Razorpay Checkout displays the payment methods enabled for the

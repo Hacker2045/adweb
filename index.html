@@ -229,10 +229,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 <button class="main" id="submitClaim">Pay with Razorpay</button>
 <button type="button" id="close">Cancel</button>
 </form></dialog>
+<script src="/leaderboard.js"></script>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const key=p=>p.insta||('yt:'+(p.yt||'').toLowerCase());
+const groupVerifiedPayments=window.rankviaLeaderboard.groupVerifiedPayments;
 const rs=n=>'₹'+n.toLocaleString('en-IN');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -242,9 +244,11 @@ function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text
 const clicks=load('ws-clicks',{});
 const ago=t=>{const h=Math.floor((Date.now()-t)/36e5);return h<1?'just now':h<24?h+'h ago':Math.floor(h/24)+'d ago'};
 function ranked(){
-  const start=new Date().setHours(0,0,0,0),m=new Map();
-  pays.filter(p=>p.verified===true&&(!today||p.t>=start)).forEach(p=>{const k=key(p),o=m.get(k);m.set(k,{...p,insta:p.insta||o?.insta,yt:p.yt||o?.yt,amt:(o?o.amt:0)+p.amt})});
-  return [...m.values()].filter(p=>cat==='All'||p.cat===cat).sort((a,b)=>b.amt-a.amt||a.t-b.t)}
+  const start=new Date().setHours(0,0,0,0);
+  return groupVerifiedPayments(pays).map(member=>{
+    const entries=today?member.payments.filter(p=>p.t>=start):member.payments;
+    return {...member,amt:entries.reduce((total,p)=>total+p.amt,0),t:entries.reduce((latest,p)=>Math.max(latest,p.t),0)};
+  }).filter(p=>p.amt>0&&(cat==='All'||p.cat===cat)).sort((a,b)=>b.amt-a.amt||a.firstT-b.firstT)}
 const demoPays=()=>pays.filter(p=>p.verified!==true);
 const icons={
   insta:'<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7l1.500-3h5L16 7"/><circle cx="12" cy="13.500" r="3.500"/>',
@@ -269,9 +273,9 @@ function render(){
   $('list').replaceChildren(...r.map((p,i)=>{
     const li=el('li','',i?'item':'item first'),info=el('div','','info'),amt=el('div',rs(p.amt),'amt'),b=el('button','claim for '+rs(p.amt+1));
     b.onclick=()=>{setBid(p.amt+1);open_()};amt.append(b);
-    const n=el('a',p.name);n.href='#'+pid(key(p));
-    n.onclick=()=>{clicks[key(p)]=(clicks[key(p)]||0)+1;save('ws-clicks',clicks)};
-    info.append(n,el('div',p.bio||'','bio'),link(p),el('div',p.cat+' · '+ago(p.t)+' · '+(clicks[key(p)]||0)+' clicks','mute'));
+    const n=el('a',p.name);n.href='#'+pid(p.memberKey);
+    n.onclick=()=>{clicks[p.memberKey]=(clicks[p.memberKey]||0)+1;save('ws-clicks',clicks)};
+    info.append(n,el('div',p.bio||'','bio'),link(p),el('div',p.cat+' · '+ago(p.t)+' · '+(clicks[p.memberKey]||0)+' clicks','mute'));
     li.append(el('span','#'+(i+1),'rank'),el('span',p.name.replace('Sample ','').charAt(0).toUpperCase(),'av'),info,amt);li.dataset.q=(p.name+' @'+(p.insta||'')+' @'+(p.yt||'')).toLowerCase();return li}));
   const demos=demoPays().sort((a,b)=>b.t-a.t);
   $('demoSection').hidden=!demos.length;
@@ -289,7 +293,7 @@ function render(){
   $('visits').textContent=visits;
   const verified=pays.filter(p=>p.verified===true);
   $('total').textContent=rs(verified.reduce((a,p)=>a+p.amt,0));
-  $('count').textContent=new Set(verified.map(p=>key(p))).size;
+  $('count').textContent=groupVerifiedPayments(pays).length;
 }
 async function loadEntries(){
   dataState='loading';
@@ -357,20 +361,19 @@ function route(){
   const sum=a=>a.reduce((t,p)=>t+p.amt,0);
   if(text[h]){add(el('h1',text[h][0]),...text[h][1].map(t=>el('p',t)))}
   else if(h==='faq'){add(el('h1','FAQ'),...faq.map(([q,a])=>{const d=el('details');d.append(el('summary',q),el('p',a));return d}))}
-  else if(h==='categories'){add(el('h1','Categories'),...['Men','Women','Other'].map(c=>{const x=pays.filter(p=>p.verified===true&&p.cat===c),d=item(c,new Set(x.map(p=>key(p))).size+' verified members · '+rs(sum(x))),b=el('button','View');b.onclick=()=>{cat=c;go('home')};d.append(b);return d}))}
-  else if(h==='stats'){const verified=pays.filter(p=>p.verified===true);add(el('h1','Stats'),item('Visits',visits),item('Verified payments total',rs(sum(verified))),item('Verified payments count',verified.length),item('Verified members',new Set(verified.map(p=>key(p))).size),item('Largest verified payment',rs(Math.max(0,...verified.map(p=>p.amt)))))}
+  else if(h==='categories'){const verified=groupVerifiedPayments(pays);add(el('h1','Categories'),...['Men','Women','Other'].map(c=>{const x=verified.filter(p=>p.cat===c),d=item(c,x.length+' verified members · '+rs(sum(x))),b=el('button','View');b.onclick=()=>{cat=c;go('home')};d.append(b);return d}))}
+  else if(h==='stats'){const verified=pays.filter(p=>p.verified===true);add(el('h1','Stats'),item('Visits',visits),item('Verified payments total',rs(sum(verified))),item('Verified payments count',verified.length),item('Verified members',groupVerifiedPayments(pays).length),item('Largest verified payment',rs(Math.max(0,...verified.map(p=>p.amt)))))}
   else if(h==='daily'){
-    const days={};pays.filter(p=>p.verified===true).sort((a,b)=>b.t-a.t).forEach(p=>{const d=new Date(p.t).toLocaleDateString('en-IN');((days[d]??={})[key(p)]??={name:p.name,amt:0}).amt+=p.amt});
+    const days={};groupVerifiedPayments(pays).forEach(member=>member.payments.forEach(p=>{const d=new Date(p.t).toLocaleDateString('en-IN');((days[d]??={})[member.memberKey]??={name:member.name,amt:0}).amt+=p.amt}));
     add(el('h1','Daily winners'),...Object.entries(days).map(([d,m])=>{const w=Object.values(m).sort((a,b)=>b.amt-a.amt)[0];return item(d+' · '+w.name,rs(w.amt))}))}
   else{
-    const x=pays.filter(p=>p.verified===true&&pid(key(p))===h);
-    if(!x.length){
+    const member=groupVerifiedPayments(pays).find(p=>pid(p.memberKey)===h);
+    if(!member){
       const demo=demoPays().filter(p=>pid(key(p))===h);
       if(!demo.length){add(el('h1','Page not found'));return}
       const p=demo[demo.length-1];      add(el('h1',p.name),el('p','Demo profile — no verified payments.'),link(p));return;
     }
-    const p={...x[x.length-1],insta:x.findLast(q=>q.insta)?.insta,yt:x.findLast(q=>q.yt)?.yt};
-    add(el('h1',p.name),link(p),item('Category',p.cat),item('Total paid',rs(sum(x))),...x.map(q=>item(new Date(q.t).toLocaleDateString('en-IN'),rs(q.amt))))}
+    add(el('h1',member.name),link(member),item('Category',member.cat),item('Total paid',rs(member.amt)),...member.payments.sort((a,b)=>b.t-a.t).map(q=>item(new Date(q.t).toLocaleDateString('en-IN'),rs(q.amt))))}
   scrollTo(0,0);
 }
 addEventListener('hashchange',route);
