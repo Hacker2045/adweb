@@ -49,8 +49,7 @@ module.exports = async function handler(req, res) {
       stats.findOne({ _id: "visits" }, { projection: { _id: 0, count: 1 } })
     ]);
     const photoKeys = [...new Set(items.flatMap(entry => [
-      ...(typeof entry.insta === "string" && entry.insta ? [`instagram:${entry.insta.toLowerCase()}`] : []),
-      ...(typeof entry.yt === "string" && entry.yt ? [`youtube:${entry.yt.toLowerCase()}`] : [])
+      ...(typeof entry.insta === "string" && entry.insta ? [`instagram:${entry.insta.toLowerCase()}`] : [])
     ]))];
     const photos = photoKeys.length
       ? await database.collection("profilePhotos").find(
@@ -61,8 +60,7 @@ module.exports = async function handler(req, res) {
     const photoByIdentity = new Map(photos.map(photo => [photo._id, photo]));
     const publicEntries = items.map(entry => {
       const identities = [
-        ...(typeof entry.insta === "string" && entry.insta ? [`instagram:${entry.insta.toLowerCase()}`] : []),
-        ...(typeof entry.yt === "string" && entry.yt ? [`youtube:${entry.yt.toLowerCase()}`] : [])
+        ...(typeof entry.insta === "string" && entry.insta ? [`instagram:${entry.insta.toLowerCase()}`] : [])
       ];
       const identity = identities.find(key => photoByIdentity.has(key));
       const photo = identity && photoByIdentity.get(identity);

@@ -63,6 +63,12 @@ test("accepts optional compressed profile photos and rejects invalid or oversize
   }), /compressed JPEG/);
   assert.throws(() => validateEntry({
     ...entry,
+    insta: "",
+    yt: "AshaChannel",
+    profilePhotoData: photo
+  }), /Instagram ID is required/);
+  assert.throws(() => validateEntry({
+    ...entry,
     profilePhotoData: jpegDataUri(513, 32)
   }), /512 by 512/);
   assert.throws(() => validateEntry({
@@ -166,7 +172,7 @@ test("records a captured payment once and returns the same entry on retry", asyn
   assert.equal(order.status, "paid");
 });
 
-test("stores an uploaded photo against both profile handles after capture", async () => {
+test("stores an uploaded photo only against the Instagram profile after capture", async () => {
   const photo = jpegDataUri();
   const order = {
     _id: "order_photo123",
@@ -217,10 +223,7 @@ test("stores an uploaded photo against both profile handles after capture", asyn
   assert.equal(entry.verified, true);
   assert.equal("profilePhotoData" in entry, false);
   assert.equal("profilePhotoData" in storedEntries[0], false);
-  assert.deepEqual(storedPhotos.map(record => record._id).sort(), [
-    "instagram:asha",
-    "youtube:ashachannel"
-  ]);
+  assert.deepEqual(storedPhotos.map(record => record._id), ["instagram:asha"]);
   assert.equal(storedPhotos[0].data, photo.split(",")[1]);
   assert.equal(order.profilePhotoPending, undefined);
 });

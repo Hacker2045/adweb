@@ -1,4 +1,4 @@
-const CACHE_NAME = "getboostly-app-shell-v3";
+const CACHE_NAME = "getboostly-app-shell-v4";
 const APP_SHELL = [
   "/",
   "/leaderboard.js",

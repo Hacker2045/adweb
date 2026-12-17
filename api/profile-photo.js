@@ -8,15 +8,12 @@ module.exports = async function handler(req, res) {
 
   const platform = req.query?.platform;
   const handle = req.query?.handle;
-  if (typeof platform !== "string" || typeof handle !== "string") {
+  if (platform !== "instagram" || typeof handle !== "string") {
     return res.status(400).end();
   }
 
   const normalizedHandle = handle.toLowerCase();
-  const validHandle = platform === "instagram"
-    ? /^[a-z0-9._]{1,30}$/.test(normalizedHandle)
-    : platform === "youtube" && /^[a-z0-9._-]{3,30}$/.test(normalizedHandle);
-  if (!validHandle) return res.status(400).end();
+  if (!/^[a-z0-9._]{1,30}$/.test(normalizedHandle)) return res.status(400).end();
 
   try {
     const database = await getDatabase();

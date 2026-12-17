@@ -41,6 +41,11 @@ aside .item{display:block;font-size:.85rem}
 .profile-heading .profile-avatar,.profile-heading .av{width:72px;height:72px;border-radius:20px}
 .profile-heading h1{margin:0!important}
 .profile-photo-preview{width:72px;height:72px;border-radius:18px;object-fit:cover}
+.social-input-wrap{position:relative}
+.social-input-wrap input{padding-right:56px!important}
+.instagram-upload{position:absolute;right:6px;top:50%;display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:8px;transform:translateY(-50%);border:0;border-radius:13px;background:linear-gradient(135deg,#feda75,#d62976 58%,#4f5bd5);color:#fff;box-shadow:0 3px 10px #d6297633}
+.instagram-upload:hover:not(:disabled){transform:translateY(calc(-50% - 1px))}
+.instagram-upload:disabled{cursor:not-allowed;opacity:.42;box-shadow:none}
 #list .item{transition:border-color .15s}#list .item:hover{border-color:var(--acc)}
 #list .info>a{font-weight:700;font-size:1.05rem;text-decoration:none;color:var(--ink)}
 @media(max-width:480px){.av{display:none}}
@@ -247,16 +252,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 <dialog id="dlg"><form id="f">
 <h3>Claim your rank: <span id="chosen"></span></h3>
 <input id="name" maxlength="30" placeholder="Your name" aria-label="Name" required>
+<div class="social-input-wrap">
 <input id="insta" maxlength="30" pattern="@?[A-Za-z0-9._]{1,30}" placeholder="Instagram ID" aria-label="Instagram ID">
+<button id="uploadInstaPhoto" class="instagram-upload" type="button" aria-label="Upload Instagram profile photo" aria-describedby="photoHelp" title="Enter an Instagram ID to add its profile photo" disabled>
+<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor" stroke="none"/></svg>
+</button>
+</div>
 <input id="yt" maxlength="31" pattern="@?[A-Za-z0-9._\-]{3,30}" placeholder="YouTube handle" aria-label="YouTube handle">
 <small id="need" class="mute" style="color:#d32f2f" hidden>Add at least one: Instagram ID or YouTube handle.</small>
 <small class="mute">Add at least one: Instagram ID or YouTube handle. Both is even better.</small>
 <input id="bio" maxlength="80" placeholder="One line about yourself" aria-label="Bio">
 <select id="cat" aria-label="Category"><option>Men</option><option>Women</option><option>Other</option></select>
-<label for="profilePhoto">Profile photo (optional)</label>
-<input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photoHelp">
-<small id="photoHelp" class="mute">Optional. If uploaded, the photo appears publicly on your profile. JPEG, PNG or WebP; up to 5 MB. It is resized before saving.</small>
-<img id="photoPreview" class="profile-photo-preview" alt="Profile photo preview" hidden>
+<input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Instagram profile photo" hidden>
+<small id="photoHelp" class="mute">Instagram photo is optional. Use the Instagram icon beside your Instagram ID to choose one; it will appear publicly on your profile.</small>
+<img id="photoPreview" class="profile-photo-preview" alt="Instagram profile photo preview" hidden>
 <small class="mute">Choose an available payment method in Razorpay Checkout.</small>
 <label class="check"><input type="checkbox" required>I am 18 or over, these are my accounts and I agree to show them and any uploaded profile photo publicly.</label>
 <small id="saveError" role="alert" hidden></small>
@@ -605,7 +614,7 @@ const text={
 about:['About GetBoostly',['GetBoostly is a public leaderboard where ambitious people claim their place and get noticed.','Every member appears with their name and their Instagram ID and/or YouTube handle, so visitors can discover who they are and follow them on either platform. Rankings count only captured payments verified by the server; historical demo entries are excluded.','Here, “strongest” refers to leaderboard position only. It is not a test of real strength, and there are no prizes or returns.']],
 rules:['Rules',['Only people aged 18 or over, using their own Instagram ID or YouTube channel (at least one is required).','Rank is based on total payment. On equal amounts, whoever paid first ranks higher.','Entries with fake Instagram IDs or YouTube handles, offensive names or someone else’s identity will be removed.','There are no prizes, returns or investment benefits.']],
 terms:['Terms and Conditions',['By paying through Razorpay Checkout, you agree to the Rules. An entry is added only after the payment is captured and verified.','No position is permanent. Anyone can pay more and move above you.','All payments are final and non-refundable, except where a refund is required by applicable law or Razorpay requirements. Please confirm your entry and amount before paying.']],
-privacy:['Privacy Policy',['Your name, Instagram ID and/or YouTube handle, profile photo if uploaded, YouTube channel name and profile image, bio, category and amount are shown publicly.','Uploaded profile photos are resized and stored in the shared GetBoostly database. YouTube channel names and profile images are retrieved from the YouTube Data API. Leaderboard entries and the visit count are also stored in the shared database. A public leaderboard snapshot and displayed profile images may be cached in this browser to display them faster; clear this site’s browser data to remove the local copy.','To have an entry or uploaded profile photo removed, see the Contact page.']],
+privacy:['Privacy Policy',['Your name, Instagram ID and/or YouTube handle, optional Instagram profile photo, YouTube channel name and profile image, bio, category and amount are shown publicly.','Instagram profile photos are resized and stored in the shared GetBoostly database. YouTube channel names and profile images are retrieved from the YouTube Data API. Leaderboard entries and the visit count are also stored in the shared database. A public leaderboard snapshot and displayed profile images may be cached in this browser to display them faster; clear this site’s browser data to remove the local copy.','To have an entry or uploaded Instagram profile photo removed, see the Contact page.']],
 contact:['Contact',['Email: jp243873@gmail.com','For reports or removal requests, include the Instagram ID or YouTube handle.']]};
 const faq=[['How do I move up?','Pay again. Successful, verified payments add to your total.'],['Can I get a refund?','Payments are final and non-refundable, except where a refund is required by applicable law or Razorpay requirements. Contact us if you have a payment issue.'],['Why are an Instagram ID or YouTube handle shown?','So people can recognise you. Add at least one of the two, or both, and visitors can find you on either platform.'],['Are payments real?','When live checkout is enabled, payments are processed through Razorpay. Only captured payments verified on the server count; historical demo entries are shown separately and are not payments.']];
 function route(){
@@ -644,6 +653,17 @@ $('retry').onclick=()=>loadEntries();
 $('dlg').addEventListener('close',route);
 const maxProfilePhotoInputBytes=5*1024*1024;
 const maxProfilePhotoDataBytes=150*1024;
+function updateInstagramPhotoButton(){
+  const instagramId=$('insta').value.trim().replace(/^@/,'');
+  const button=$('uploadInstaPhoto');
+  button.disabled=!instagramId;
+  button.title=instagramId?'Upload an Instagram profile photo':'Enter an Instagram ID to add its profile photo';
+  if(!instagramId&&$('profilePhoto').files.length){
+    $('profilePhoto').value='';
+    $('photoPreview').hidden=true;
+    $('photoPreview').removeAttribute('src');
+  }
+}
 async function prepareProfilePhoto(file){
   if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Choose a JPEG, PNG or WebP image.');
   if(file.size>maxProfilePhotoInputBytes)throw new Error('Choose an image smaller than 5 MB.');
@@ -691,6 +711,9 @@ $('profilePhoto').onchange=event=>{
   preview.onerror=()=>URL.revokeObjectURL(url);
   preview.src=url;preview.hidden=false;
 };
+$('insta').addEventListener('input',updateInstagramPhotoButton);
+$('uploadInstaPhoto').onclick=()=>{if(!$('uploadInstaPhoto').disabled)$('profilePhoto').click()};
+updateInstagramPhotoButton();
 $('f').onsubmit=async e=>{
   e.preventDefault();
   const name=$('name').value.trim(),insta=$('insta').value.trim().replace(/^@/,'').toLowerCase(),yt=$('yt').value.trim().replace(/^@/,'');
@@ -723,7 +746,7 @@ $('f').onsubmit=async e=>{
           const result=await verification.json();
           if(!verification.ok)throw new Error(result.error||'Payment verification failed.');
           if(!result.entry||result.entry.verified!==true)throw new Error('The payment response was not verified.');
-          pays.push(result.entry);dataState='ready';cachePublicLeaderboard(pays,visits);leaderboardPage=1;render();loadYoutubeProfiles();e.target.reset();$('photoPreview').hidden=true;$('photoPreview').removeAttribute('src');cat='All';go('home');
+          pays.push(result.entry);dataState='ready';cachePublicLeaderboard(pays,visits);leaderboardPage=1;render();loadYoutubeProfiles();e.target.reset();$('photoPreview').hidden=true;$('photoPreview').removeAttribute('src');updateInstagramPhotoButton();cat='All';go('home');
           $('dataStatus').textContent='Payment verified. Your entry is now live.';
           $('dataStatus').hidden=false;
         }catch(error){

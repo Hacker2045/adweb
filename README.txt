@@ -9,8 +9,8 @@ Local development:
   PWA. Public leaderboard data and YouTube profile details are saved locally
   for faster display; live updates and payments still require an internet
   connection.
-- Profile photos are optional, resized to at most 512 by 512 pixels and
-  150 KB, and saved to MongoDB after capture. Unpaid photo uploads expire after
+- Instagram profile photos are optional, resized to at most 512 by 512 pixels
+  and 150 KB, and saved to MongoDB after capture. Unpaid uploads expire after
   7 days.
 - Set MONGODB_URI, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, and
   RAZORPAY_WEBHOOK_SECRET in a local .env.local file. MONGODB_DB is optional.
