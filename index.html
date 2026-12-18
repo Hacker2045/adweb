@@ -32,6 +32,7 @@
 body{background:var(--bg);color:var(--ink);font:15px/1.55 "Space Grotesk",system-ui,sans-serif}
 main{max-width:1040px;margin:auto;padding:20px 16px 48px}
 .hero,#view{max-width:680px;margin-inline:auto}
+#home{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-areas:"leaderboard claim" "stats stats";align-items:start;column-gap:24px}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
 @media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
 aside .item{display:block;font-size:.85rem}
@@ -116,6 +117,20 @@ button:hover{transform:translateY(-1px)}
 nav{flex-wrap:wrap;gap:8px;padding:12px 0 16px}
 nav a{flex:1 1 auto;text-align:center;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-weight:500;transition:color .15s,border-color .15s,background-color .15s}
 nav a:hover{color:var(--acc);border-color:var(--acc);background:var(--tint)}
+body{padding-bottom:env(safe-area-inset-bottom,0)}
+#home>.hero{grid-area:claim;position:sticky;top:16px;max-width:none;width:100%;margin:16px 0 0;padding:24px 18px;border-radius:22px}
+#home>.hero h1{font-size:clamp(1.7rem,3vw,2.25rem)}
+#home>.hero .hero-copy{font-size:.92rem}
+#home>.cols{grid-area:leaderboard;display:block;min-width:0}
+#home>.cols>section{min-width:0}
+#home>.cols>aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}
+#home>.cols>aside h2{margin-top:24px}
+#home>.cols>aside h2:nth-of-type(2){grid-column:2;grid-row:1}
+#home>#mini{grid-column:1;grid-row:2}
+#home>#activity{grid-column:2;grid-row:2}
+#home>.stats{grid-area:stats}
+#mobileClaim{display:none}
+#home>.hero>small{font-size:.74rem;line-height:1.45}
 .hero{max-width:840px;width:100%;position:relative;overflow:hidden;padding:clamp(24px,5vw,48px) clamp(16px,5vw,40px);margin-block:clamp(20px,4vw,36px);background:linear-gradient(135deg,var(--card),var(--tint));border-radius:28px;box-shadow:0 18px 48px #10201a12}
 .hero::after{content:"";position:absolute;width:220px;height:220px;right:-110px;top:-110px;border:1px solid var(--acc);border-radius:50%;opacity:.14;box-shadow:0 0 0 24px var(--tint),0 0 0 48px var(--tint);pointer-events:none}
 .hero h1{font-size:clamp(2rem,6vw,3.35rem)}
@@ -174,6 +189,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
   .cols aside h2:nth-of-type(2){grid-column:2;grid-row:1}
   #mini{grid-column:1;grid-row:2}
   #activity{grid-column:2;grid-row:2}
+  #home{grid-template-columns:minmax(0,1fr);grid-template-areas:"leaderboard" "claim" "stats";row-gap:0;padding-bottom:76px}
+  #home>.hero{position:static;margin:22px 0 0}
+  #mobileClaim{position:fixed;z-index:10;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border-top:1px solid var(--line);background:color-mix(in srgb,var(--card) 94%,transparent);box-shadow:0 -8px 24px #10201a14;backdrop-filter:blur(14px)}
+  #mobileClaim span{font-size:.82rem;font-weight:600}
+  #mobileClaim button{min-height:44px;padding-inline:20px;white-space:nowrap;box-shadow:0 5px 16px #c43f7926}
 }
 @media(max-width:560px){
   .top{align-items:center;flex-wrap:wrap}
@@ -194,6 +214,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
   .cols aside{grid-template-columns:minmax(0,1fr)}
   .cols aside h2:nth-of-type(2){grid-column:1;grid-row:auto}
   #mini,#activity{grid-column:1;grid-row:auto}
+  #home>.cols>aside{grid-template-columns:minmax(0,1fr)}
+  #home>.cols>aside h2:nth-of-type(2){grid-column:1;grid-row:auto}
+  #home>.cols>aside #mini,#home>.cols>aside #activity{grid-column:1;grid-row:auto}
   .stats{gap:2px;padding:10px 4px}
 }
 @media(max-width:360px){
@@ -218,15 +241,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 <p id="dataStatus" class="mute" role="status" aria-live="polite">Loading shared leaderboard...</p>
 <button id="retry" type="button" hidden>Retry</button>
 <div id="home">
-<div class="hero">
-<p class="hero-kicker">★ YOUR MOMENT STARTS HERE</p>
-<h1>Claim #1 for</h1>
-<p class="hero-copy">Boost your visibility, claim your place, and get discovered.</p>
-<div class="row step"><button id="minus" aria-label="Decrease">−</button><input id="bid" type="number" min="10" max="1000000" aria-label="Amount in rupees"><button id="plus" aria-label="Increase">+</button></div>
-<div class="row" id="cats"></div>
-<p style="margin-top:14px"><button class="main" id="claim">Claim rank</button></p>
-<small>Amounts are in rupees. Checkout uses the Razorpay key mode configured for this site (Test or Live); confirm the mode before paying. Only captured, server-verified payments affect rankings. Historical demo entries are shown separately. Live updates appear within 5 seconds.</small>
-</div>
 <div class="cols"><section>
 <h2 id="title">All-time ranking</h2>
 <input id="q" type="search" placeholder="Search by name, Instagram or YouTube" aria-label="Search by name, Instagram or YouTube">
@@ -244,6 +258,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 <h2>Latest activity</h2>
 <ul id="activity"></ul>
 </aside></div>
+<div class="hero">
+<p class="hero-kicker">★ YOUR MOMENT STARTS HERE</p>
+<h1>Claim #1 for</h1>
+<p class="hero-copy">Boost your visibility, claim your place, and get discovered.</p>
+<div class="row step"><button id="minus" aria-label="Decrease">−</button><input id="bid" type="number" min="10" max="1000000" aria-label="Amount in rupees"><button id="plus" aria-label="Increase">+</button></div>
+<div class="row" id="cats"></div>
+<p style="margin-top:14px"><button class="main" id="claim">Claim rank</button></p>
+<small>Amounts are in rupees. Checkout uses the Razorpay key mode configured for this site (Test or Live); confirm the mode before paying. Only captured, server-verified payments affect rankings. Historical demo entries are shown separately. Live updates appear within 5 seconds.</small>
+</div>
+<div id="mobileClaim"><span>Want to join the rankings?</span><button id="mobileClaimButton" type="button">Claim a rank · ₹10</button></div>
 <div class="stats"><div><b id="visits">0</b><small>visits</small></div><div><b id="total">₹0</b><small>verified total</small></div><div><b id="count">0</b><small>verified members</small></div></div>
 </div>
 <div id="view" hidden></div>
@@ -453,7 +477,13 @@ function memberAvatar(member){
   image.onerror=()=>image.replaceWith(el('span',initial,'av'));
   return image;
 }
-const setBid=v=>{$('bid').value=Math.min(1000000,Math.max(10,Math.round(v)||10))};
+function updateMobileClaimLabel(){
+  const amount=Number($('bid').value);
+  $('mobileClaimButton').textContent=Number.isFinite(amount)&&amount>=10&&amount<=1000000
+    ?'Claim a rank · '+rs(Math.round(amount))
+    :'Claim a rank';
+}
+const setBid=v=>{$('bid').value=Math.min(1000000,Math.max(10,Math.round(v)||10));updateMobileClaimLabel()};
 function open_(){setBid(+$('bid').value);$('chosen').textContent=rs(+$('bid').value);$('dlg').showModal()}
 function renderPagination(total,pageCount,start,end){
   const pagination=$('pagination');
@@ -646,7 +676,9 @@ function route(){
 addEventListener('hashchange',route);
 $('minus').onclick=()=>setBid(+$('bid').value-100);
 $('plus').onclick=()=>setBid(+$('bid').value+100);
+$('bid').addEventListener('input',updateMobileClaimLabel);
 $('claim').onclick=open_;
+$('mobileClaimButton').onclick=open_;
 $('close').onclick=()=>$('dlg').close();
 $('dlg').addEventListener('cancel',event=>{if($('submitClaim').disabled)event.preventDefault()});
 $('retry').onclick=()=>loadEntries();
