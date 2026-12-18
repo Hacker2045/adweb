@@ -133,6 +133,8 @@ body{padding-bottom:env(safe-area-inset-bottom,0)}
 #home>.cols{grid-area:leaderboard;display:block;min-width:0}
 #home>.cols>section{min-width:0}
 #home>.cols>section>h2{margin-top:16px;font-size:1.35rem}
+#home #cats{justify-content:flex-start;margin-bottom:8px}
+#home #cats button{min-width:72px}
 #home #q{min-height:46px;margin:2px 0 12px;border-radius:13px;background:var(--card);box-shadow:0 4px 14px #10201a08}
 #home>.cols>aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}
 #home>.cols>aside h2{margin-top:24px}
@@ -256,6 +258,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 <div id="home">
 <div class="cols"><section>
 <h2 id="title">All-time ranking</h2>
+<div class="row" id="cats" aria-label="Filter rankings by category"></div>
 <input id="q" type="search" placeholder="Search by name, Instagram or YouTube" aria-label="Search by name, Instagram or YouTube">
 <p id="none" class="mute" hidden>No matching member found.</p>
 <ol id="list"></ol>
@@ -273,12 +276,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 </aside></div>
 <div class="hero">
 <p class="hero-kicker">★ YOUR MOMENT STARTS HERE</p>
-<h1>Claim #1 for</h1>
-<p class="hero-copy">Boost your visibility, claim your place, and get discovered.</p>
-<div class="row step"><button id="minus" aria-label="Decrease">−</button><input id="bid" type="number" min="10" max="1000000" aria-label="Amount in rupees"><button id="plus" aria-label="Increase">+</button></div>
-<div class="row" id="cats"></div>
+<h1>Claim your rank</h1>
+<p class="hero-copy">Add your name and social profile to join the live leaderboard.</p>
+<p class="hero-copy">Choose your amount and share your profile when you continue.</p>
 <p style="margin-top:14px"><button class="main" id="claim">Claim rank</button></p>
-<small>Amounts are in rupees. Checkout uses the Razorpay key mode configured for this site (Test or Live); confirm the mode before paying. Only captured, server-verified payments affect rankings. Historical demo entries are shown separately. Live updates appear within 5 seconds.</small>
+<small>Only captured, verified payments affect rankings. Historical demo entries are separate.</small>
 </div>
 <div id="mobileClaim"><span>Want to join the rankings?</span><button id="mobileClaimButton" type="button">Claim a rank · ₹10</button></div>
 <div class="stats"><div><b id="visits">0</b><small>visits</small></div><div><b id="total">₹0</b><small>verified total</small></div><div><b id="count">0</b><small>verified members</small></div></div>
@@ -287,7 +289,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 <footer><a href="#rules">Rules</a><a href="#terms">Terms</a><a href="#privacy">Privacy</a><a href="#contact">Contact</a></footer>
 </main>
 <dialog id="dlg"><form id="f">
-<h3>Claim your rank: <span id="chosen"></span></h3>
+<h3>Enter your details</h3>
+<p class="mute">Choose your amount, then add the profile details for your leaderboard entry.</p>
+<div class="row step"><button id="minus" type="button" aria-label="Decrease amount">−</button><input id="bid" type="number" min="10" max="1000000" aria-label="Payment amount in rupees" required><button id="plus" type="button" aria-label="Increase amount">+</button></div>
+<small class="mute">Amount in rupees. Minimum ₹10.</small>
 <input id="name" maxlength="30" placeholder="Your name" aria-label="Name" required>
 <div class="social-input-wrap">
 <input id="insta" maxlength="30" pattern="@?[A-Za-z0-9._]{1,30}" placeholder="Instagram ID" aria-label="Instagram ID">
@@ -497,7 +502,7 @@ function updateMobileClaimLabel(){
     :'Claim a rank';
 }
 const setBid=v=>{$('bid').value=Math.min(1000000,Math.max(10,Math.round(v)||10));updateMobileClaimLabel()};
-function open_(){setBid(+$('bid').value);$('chosen').textContent=rs(+$('bid').value);$('dlg').showModal()}
+function open_(){setBid(+$('bid').value);$('dlg').showModal()}
 function renderPagination(total,pageCount,start,end){
   const pagination=$('pagination');
   pagination.replaceChildren();
