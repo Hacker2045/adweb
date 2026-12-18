@@ -198,9 +198,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 @media(max-width:980px){
   #home{grid-template-columns:minmax(0,1fr);grid-template-areas:"leaderboard" "claim" "stats";row-gap:0;padding-bottom:76px}
   #home>.hero{position:static;margin:22px 0 0}
-  #mobileClaim{position:fixed;z-index:10;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border-top:1px solid var(--line);background:color-mix(in srgb,var(--card) 94%,transparent);box-shadow:0 -8px 24px #10201a14;backdrop-filter:blur(14px)}
-  #mobileClaim span{font-size:.82rem;font-weight:600}
-  #mobileClaim button{min-height:44px;padding-inline:20px;white-space:nowrap;box-shadow:0 5px 16px #c43f7926}
+  #mobileClaim{position:fixed;z-index:10;left:0;right:0;bottom:0;width:100%;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border-top:1px solid var(--line);background:color-mix(in srgb,var(--card) 94%,transparent);box-shadow:0 -8px 24px #10201a14;backdrop-filter:blur(14px)}
+  #mobileClaim span{flex:1;min-width:0;font-size:.82rem;font-weight:600}
+  #mobileClaim button{flex:none;min-height:44px;padding-inline:18px;white-space:nowrap;box-shadow:0 5px 16px #c43f7926}
 }
 @media(max-width:800px){
   .cols{grid-template-columns:minmax(0,1fr)}
@@ -275,14 +275,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 <ul id="activity"></ul>
 </aside></div>
 <div class="hero">
-<p class="hero-kicker">★ YOUR MOMENT STARTS HERE</p>
-<h1>Claim your rank</h1>
-<p class="hero-copy">Add your name and social profile to join the live leaderboard.</p>
-<p class="hero-copy">Choose your amount and share your profile when you continue.</p>
+<p class="hero-copy">Ready to claim your rank?</p>
 <p style="margin-top:14px"><button class="main" id="claim">Claim rank</button></p>
-<small>Only captured, verified payments affect rankings. Historical demo entries are separate.</small>
 </div>
-<div id="mobileClaim"><span>Want to join the rankings?</span><button id="mobileClaimButton" type="button">Claim a rank · ₹10</button></div>
+<div id="mobileClaim"><span>Join the rankings</span><button id="mobileClaimButton" type="button">Claim rank</button></div>
 <div class="stats"><div><b id="visits">0</b><small>visits</small></div><div><b id="total">₹0</b><small>verified total</small></div><div><b id="count">0</b><small>verified members</small></div></div>
 </div>
 <div id="view" hidden></div>
@@ -495,13 +491,7 @@ function memberAvatar(member){
   image.onerror=()=>image.replaceWith(el('span',initial,'av'));
   return image;
 }
-function updateMobileClaimLabel(){
-  const amount=Number($('bid').value);
-  $('mobileClaimButton').textContent=Number.isFinite(amount)&&amount>=10&&amount<=1000000
-    ?'Claim a rank · '+rs(Math.round(amount))
-    :'Claim a rank';
-}
-const setBid=v=>{$('bid').value=Math.min(1000000,Math.max(10,Math.round(v)||10));updateMobileClaimLabel()};
+const setBid=v=>{$('bid').value=Math.min(1000000,Math.max(10,Math.round(v)||10))};
 function open_(){setBid(+$('bid').value);$('dlg').showModal()}
 function renderPagination(total,pageCount,start,end){
   const pagination=$('pagination');
@@ -694,7 +684,6 @@ function route(){
 addEventListener('hashchange',route);
 $('minus').onclick=()=>setBid(+$('bid').value-100);
 $('plus').onclick=()=>setBid(+$('bid').value+100);
-$('bid').addEventListener('input',updateMobileClaimLabel);
 $('claim').onclick=open_;
 $('mobileClaimButton').onclick=open_;
 $('close').onclick=()=>$('dlg').close();
